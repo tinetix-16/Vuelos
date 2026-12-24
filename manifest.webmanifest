@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Buscador de vuelos",
   "short_name": "Vuelos",
-  "description": "Precios de vuelos en círculos según las horas de viaje",
+  "description": "Destinos en círculos por rango de precio",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

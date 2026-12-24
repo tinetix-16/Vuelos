@@ -1,8 +1,8 @@
 # Vuelos
 
-Buscador de vuelos personal: origen, fechas y destino opcional, con los precios en círculos según las horas de viaje.
+Buscador de vuelos personal: origen, fechas y destino opcional, con los destinos en círculos por rango de precio.
 
-**Estado: v0.4.** Los precios, horarios y compañías son de ejemplo. Las búsquedas y los avisos se guardan solo en el navegador.
+**Estado: v0.5.** Los precios, horarios y compañías son de ejemplo. Las búsquedas y los avisos se guardan solo en el navegador.
 
 Todo está en `index.html`, sin compilación. Los datos de ejemplo salen de la función `flights()`, que es la que habrá que cambiar al conectar precios reales.
 
