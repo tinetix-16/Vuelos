@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buscador de vuelos</title>
-<meta name="app-version" content="v0.9 · 2026-12-24 22:55">
+<meta name="app-version" content="v0.10 · 2026-12-24 23:10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -22,7 +22,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--out);color:var(--ink);font:16px/1.4 Overpass,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 #app{max-width:520px;min-height:100dvh;margin:0 auto;background:var(--bg);display:flex;flex-direction:column}
-main{flex:1;padding-bottom:76px}
+main{flex:1;padding-bottom:62px;display:flex;flex-direction:column}#v-explorar{flex:1;display:flex;flex-direction:column}
 button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 h1,h2,h3,p{margin:0}h1{font-size:25px;line-height:1.2;font-weight:800}h2{font-size:20px;line-height:1.25;font-weight:800}
 a{color:inherit}
@@ -48,6 +48,10 @@ a{color:inherit}
 .form button:nth-child(odd){border-right:1px solid var(--line)}.form button:nth-child(n+3){border-bottom:0}
 .form small{display:block;font-size:13px;color:var(--mut)}.form b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{padding:10px 16px 4px}
+.cont{display:flex;gap:5px;padding:7px 16px;border-top:1px solid var(--line);background:var(--bg)}
+.cont button{flex:1 1 auto;min-width:0;min-height:38px;padding:0 4px;border:2px solid var(--c);border-radius:19px;background:var(--c);color:var(--i);font-size:clamp(11px,3.4vw,14px);font-weight:700;white-space:nowrap}
+.cont button[aria-pressed=false]{background:none;color:var(--mut);opacity:.75}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}.dest .dot{margin-right:6px}
 .seg{display:flex;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .seg button{border:0;background:var(--bg);min-height:42px;padding:0 12px;font-weight:700;font-size:15px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -62,7 +66,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 .note{padding:4px 16px;font-size:14px;color:var(--mut);text-align:center}
 .range{display:grid;grid-template-columns:auto 1fr 76px;gap:12px;align-items:center;padding:4px 16px 8px;font-weight:600;font-size:15px}
 .range input{width:100%;height:34px;accent-color:var(--ink);margin:0}.range output{text-align:right;font-weight:800}
-.pick{position:sticky;bottom:62px;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px}
+.abajo{margin-top:auto;position:sticky;bottom:62px;background:var(--bg)}.pick{border-top:1px solid var(--line);padding:10px 16px}
 .pick .btn{flex:none;min-height:46px;font-size:16px}
 .empty{padding:48px 24px;text-align:center}.empty .btn{margin:18px auto 0;max-width:260px}
 .wait{height:min(100vw,520px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-weight:700}
@@ -78,7 +82,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 <label class="chk"><input type="checkbox" id="direct">Directos</label><label class="chk"><input type="checkbox" id="exact">Mis fechas</label></div>
 <label class="range" id="maxl"><span>Hasta</span><input type="range" id="max" min="30" max="1500" step="10"><output id="maxt"></output></label>
 <div id="res"></div>
-<div class="pick row" id="pick"></div>
+<div class="abajo"><div class="pick row" id="pick"></div>
+<div class="cont" id="cont" role="group" aria-label="Continentes que se ven"></div></div>
 </section>
 
 <style>
@@ -155,6 +160,13 @@ dialog::backdrop{background:rgba(27,27,31,.55)}
 const land=(()=>{const c={};let n;try{n=new Intl.DisplayNames('es',{type:'region'})}catch{}return k=>c[k]??=(()=>{try{return n.of(k)}catch{return k}})()})();
 const A=Object.fromEntries(CIUDADES.split('\n').map(l=>{const [c,city,cc,z,alt='']=l.split('|');return [c,{c,city,cc,tz:ZONAS[z],alt}]}));
 const C=c=>A[c]?.city||c;
+/* Continentes con los colores olímpicos. Cada país va donde compite su comité (Turquía, Israel o el Cáucaso, en Europa); los territorios, donde están */
+const CONT={eu:['Europa','#0072BC','#fff'],af:['África','#000000','#fff'],am:['América','#D9263C','#fff'],as:['Asia','#FFC928','#1B1B1F'],oc:['Oceanía','#00A651','#1B1B1F']},SIN=['','#8A8A94','#1B1B1F']; // SIN: aeropuertos que no están en la lista
+const PAIS={};for(const [k,l] of Object.entries({eu:'AL AM AT AX AZ BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GE GG GI GR HR HU IE IL IM IS IT JE LT LU LV MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK TR UA XK',
+af:'AO BF BI BJ BW CD CF CG CI CM CV DJ DZ EG EH ER ET GA GH GM GN GQ GW KE KM LR LS LY MA MG ML MR MU MW MZ NA NE NG RE RW SC SD SH SL SN SO SS ST SZ TD TG TN TZ UG YT ZA ZM ZW',
+as:'AE AF BD BH BN BT CN HK ID IN IQ IR JO JP KG KH KR KW KZ LA LB LK MM MN MO MV MY NP OM PH PK QA SA SG SY TH TJ TL TM TW UZ VN YE',
+oc:'AS AU CC CK CX FJ FM GU KI MH MP NC NF NR NU NZ PF PG PW SB TO TV VU WF WS'}))for(const c of l.split(' '))PAIS[c]=k;
+const zoneOf=c=>A[c]?PAIS[A[c].cc]||'am':'x',dot=k=>`<span class="dot" style="background:${(CONT[k]||SIN)[1]}${k==='af'?';box-shadow:0 0 0 1.5px #8A8A94':''}"></span>`;
 const AIR=Object.fromEntries('VY|Vueling,FR|Ryanair,RK|Ryanair,RR|Ryanair,MW|Ryanair,W4|Wizz Air,W6|Wizz Air,W9|Wizz Air,U2|easyJet,EC|easyJet,DS|easyJet,IB|Iberia,I2|Iberia Express,YW|Air Nostrum,UX|Air Europa,LL|Level,V7|Volotea,NT|Binter,LH|Lufthansa,EW|Eurowings,4Y|Discover,LX|Swiss,OS|Austrian,SN|Brussels Airlines,AF|Air France,KL|KLM,TO|Transavia,HV|Transavia,BA|British Airways,LS|Jet2,X3|TUI,BY|TUI,TB|TUI,TP|TAP,AZ|ITA Airways,EI|Aer Lingus,SK|SAS,DY|Norwegian,D8|Norwegian,AY|Finnair,FI|Icelandair,OG|Play,LO|LOT,BT|airBaltic,OK|Czech Airlines,QS|Smartwings,RO|Tarom,H4|HiSky,JU|Air Serbia,OU|Croatia Airlines,A3|Aegean,GQ|Sky Express,TK|Turkish Airlines,PC|Pegasus,VF|AJet,AT|Royal Air Maroc,3O|Air Arabia Maroc,G9|Air Arabia,E5|Air Arabia Egypt,TU|Tunisair,AH|Air Algérie,MS|EgyptAir,ET|Ethiopian,KQ|Kenya Airways,SA|South African,WB|RwandAir,HC|Air Senegal,QR|Qatar Airways,EK|Emirates,FZ|flydubai,EY|Etihad,SV|Saudia,XY|flynas,F3|flyadeal,GF|Gulf Air,WY|Oman Air,KU|Kuwait Airways,RJ|Royal Jordanian,LY|El Al,IZ|Arkia,6H|Israir,AI|Air India,6E|IndiGo,UL|SriLankan,CA|Air China,MU|China Eastern,CZ|China Southern,HU|Hainan,3U|Sichuan Airlines,CX|Cathay Pacific,UO|HK Express,CI|China Airlines,BR|EVA Air,JX|Starlux,IT|Tigerair Taiwan,JL|Japan Airlines,NH|ANA,MM|Peach,KE|Korean Air,OZ|Asiana,TW|T\'way,YP|Air Premia,TG|Thai,FD|Thai AirAsia,AK|AirAsia,D7|AirAsia X,SQ|Singapore Airlines,TR|Scoot,VN|Vietnam Airlines,VJ|VietJet,GA|Garuda,MH|Malaysia Airlines,PR|Philippine Airlines,5J|Cebu Pacific,QF|Qantas,JQ|Jetstar,NZ|Air New Zealand,AA|American Airlines,UA|United,DL|Delta,B6|JetBlue,AS|Alaska,WN|Southwest,NK|Spirit,F9|Frontier,AC|Air Canada,TS|Air Transat,WS|WestJet,PD|Porter,N0|Norse,Z0|Norse,AM|Aeroméxico,Y4|Volaris,VB|Viva,AV|Avianca,LA|LATAM,JJ|LATAM,CM|Copa,AR|Aerolíneas Argentinas,G3|Gol,AD|Azul,H2|Sky,JA|JetSMART,E9|Iberojet,WM|Winair,DE|Condor,KM|KM Malta,HY|Uzbekistan Airways,J2|Azerbaijan Airlines,KC|Air Astana,FS|FlyArystan,GJ|Loong Air,HO|Juneyao,W2|World2Fly,2W|World2Fly,PU|Plus Ultra'.split(',').map(x=>x.split('|')));
 const airline=c=>AIR[c]||c;
 
@@ -202,7 +214,7 @@ const oops=(e,id)=>`<div class="empty"><h2>No se han podido cargar los precios</
 
 /* ---------- Estado ---------- */
 const KEY='vuelos1';let S;
-const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,max:0,view:'bub',sort:'p',exact:false,alerts:[]}};
+const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,max:0,view:'bub',sort:'p',exact:false,off:[],alerts:[]}};
 const load=()=>{S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x)Object.assign(S,x)}catch{}
   const old={CDG:'PAR',LHR:'LON',FCO:'ROM',MXP:'MIL',KEF:'REK',ARN:'STO',TFN:'TCI',NRT:'TYO',ICN:'SEL',PEK:'BJS',JFK:'NYC',YUL:'YMQ',GRU:'SAO',EZE:'BUE',DSS:'DKR'},cv=c=>old[c]||c; // antes se guardaban aeropuertos; ahora, ciudades
   if(S.view!=='list')S.view='bub';S.o=cv(S.o);S.d=cv(S.d);for(const a of S.alerts){a.o=cv(a.o);a.d=cv(a.d);a.h||=[]}
@@ -216,12 +228,14 @@ const CEIL=1500;
 function form(){
   const set=(id,t)=>$(id).querySelector('b').textContent=t;
   set('f-o',C(S.o));set('f-d',S.d?C(S.d):'Cualquier destino');set('f-f',span(S.dep,S.ret));set('f-m',S.flex?'± '+S.flex+(S.flex===1?' día':' días'):'Fechas exactas');
-  $('direct').checked=S.direct;$('exact').checked=S.exact;$('max').value=S.max||CEIL;maxText();
+  conts();$('direct').checked=S.direct;$('exact').checked=S.exact;$('max').value=S.max||CEIL;maxText();
   for(const b of $('vs').children)b.setAttribute('aria-pressed',b.dataset.vw===S.view);$('maxl').hidden=S.view!=='list';
 }
 const maxText=()=>$('maxt').textContent=S.max?eur(S.max):'Sin límite';
 let turnNo=0,raw=[],stale='';
-const pickList=()=>{list=raw.filter(b=>b.x||!S.exact);pg=0;sel=''};
+const pickList=()=>{list=raw.filter(b=>(b.x||!S.exact)&&!S.off.includes(zoneOf(b.d))&&(!S.off.length||zoneOf(b.d)!=='x'));pg=0;sel=''};
+/* Continentes: todos encendidos de entrada; al apagar uno, sus destinos se van y los rangos de precio se recalculan */
+const conts=()=>{$('cont').innerHTML=Object.entries(CONT).map(([k,[n,c,i]])=>`<button data-z="${k}" aria-pressed="${!S.off.includes(k)}" style="--c:${k==='af'?'#8A8A94':c};--i:${i}${k==='af'&&!S.off.includes(k)?';background:#000':''}">${n}</button>`).join('')}
 async function explore(){
   form();const n=++turnNo,q={o:S.o,dep:S.dep,ret:S.ret,flex:S.flex,direct:S.direct},key=JSON.stringify(q);stale='';$('pick').hidden=true;
   const slow=setTimeout(()=>{if(n===turnNo)$('res').innerHTML=wait('Buscando vuelos desde '+C(q.o))},60);
@@ -240,8 +254,8 @@ function pickBar(){const b=list.find(x=>x.d===sel);
 function results(){
   const L=list.filter(b=>S.view!=='list'||!S.max||b.f.p<=S.max);
   if(!L.some(b=>b.d===sel)){sel=L[0]?.d||'';pg=0}
-  if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${['Prueba otras fechas o más margen',S.max&&S.view==='list'&&'sube el precio máximo',S.direct&&'quita «Directos»',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
-  else if(S.view==='list')$('res').innerHTML=L.map(b=>`<button class="dest ${b.d===sel?'on':''}" data-d="${b.d}"><b>${b.d}</b><span><span style="font-weight:600">${C(b.d)}</span><br><span class="mut">${span(b.dep,b.ret)}. ${info(b)}</span></span><b>${eur(b.f.p)}</b></button>`).join('');
+  if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${['Prueba otras fechas o más margen',S.max&&S.view==='list'&&'sube el precio máximo',S.direct&&'quita «Directos»',S.off.length&&'enciende más continentes abajo',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
+  else if(S.view==='list')$('res').innerHTML=L.map(b=>`<button class="dest ${b.d===sel?'on':''}" data-d="${b.d}"><b>${b.d}</b><span><span style="font-weight:600">${dot(zoneOf(b.d))}${C(b.d)}</span><br><span class="mut">${span(b.dep,b.ret)}. ${info(b)}</span></span><b>${eur(b.f.p)}</b></button>`).join('');
   else visual(L);
   pickBar();
 }
@@ -249,10 +263,6 @@ let raf=0,noClick=0,pg=0,N=[],Lv=[],drawn='',BH=404;
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),WD=390;
 const VI=document.createElement('div'),G=document.createElement('div'),ZB=document.createElement('div');G.id='vis';ZB.className='zoom';VI.append(ZB,G);
 ZB.innerHTML='<button></button><div role="status"></div><button></button>';
-const night=()=>getComputedStyle(document.documentElement).colorScheme.includes('dark');
-const mixc=(a,b,t)=>a.map((v,k)=>Math.round(v+(b[k]-v)*t)),rgb=c=>`rgb(${c})`,lin=v=>(v/=255)<=.04?v/12.9:((v+.055)/1.055)**2.4,inkOn=c=>.2126*lin(c[0])+.7152*lin(c[1])+.0722*lin(c[2])>.2?'#1B1B1F':'#fff';
-/* Color según lo caro que es frente al resto: amarillo vivo al principio, apagado al final */
-const ramp=t=>{const k=night(),c=k?[[255,201,40],[255,176,46],[72,63,40],[46,43,38],[38,38,43]]:[[255,201,40],[255,214,96],[255,231,163],[255,243,211],[238,238,241]],x=Math.min(.999,t)*4,i=Math.floor(x);return k&&i===1?(x-i<.5?c[1]:c[2]):mixc(c[i],c[i+1],x-i)};
 const cv=document.createElement('canvas').getContext('2d'),FT=' Overpass,system-ui,sans-serif',tw=(t,f)=>{cv.font=f+FT;return cv.measureText(t).width};
 const wrap=(n,max,f)=>{const l=[''];for(const x of n.replace(/-/g,'- ').split(' ')){const c=l.at(-1),g=c&&!c.endsWith('-')?' ':'';if(c&&tw(c+g+x,f)>max)l.push(x);else l[l.length-1]=c+g+x}return l};
 const safe=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -265,7 +275,7 @@ function bub(from){cancelAnimationFrame(raf);const n=per(),L=Lv.slice(pg*n,(pg+1
   const fit=Math.min(1,Math.sqrt(.7*WD*BH/R.reduce((t,q)=>t+3.1416*(q+1.5)**2,0))); // si no caben, encogen todas por igual
   N=L.map((b,k)=>{const name=C(b.d),rd=R[k]*fit,a=k*2.4,q=from?from>0?330:30:26*Math.sqrt(k),f1=Math.max(14,rd*.42);
     let f2=Math.max(11.5,Math.min(15,rd*.3));const l=wrap(name,rd*1.65,'600 '+f2+'px');while(f2>10&&Math.max(...l.map(w=>tw(w,'600 '+f2+'px')))>rd*1.84)f2-=.5;if(l.length>3)l.splice(3,9,'…');
-    return {b,r:rd,x:195+q*Math.cos(a),y:BH/2+q*Math.sin(a),c:ramp((pg*n+k)/Lv.length),f1,f2,l,y0:-(f1+l.length*f2*1.04)/2+f1*.86}});
+    return {b,r:rd,x:195+q*Math.cos(a),y:BH/2+q*Math.sin(a),f1,f2,l,y0:-(f1+l.length*f2*1.04)/2+f1*.86}});
   G.innerHTML=`<svg viewBox="0 0 ${WD} ${BH}" aria-hidden="true">${N.map(n=>`<g><circle r="${n.r.toFixed(1)}"/>${n.b.x?`<circle r="${(n.r-3.5).toFixed(1)}" fill="none" stroke-width="1.6"/>`:''}<g text-anchor="middle"><text font-weight="800" font-size="${n.f1.toFixed(1)}" y="${n.y0.toFixed(1)}">${eur(n.b.f.p)}</text>${n.l.map((q,j)=>`<text font-weight="600" font-size="${n.f2}" y="${(n.y0+n.f2*1.02+j*n.f2*1.04).toFixed(1)}">${safe(q)}</text>`).join('')}</g></g>`).join('')}</svg>`;
   G.querySelectorAll('svg>g').forEach((e,i)=>N[i].e=e);skin();let k=0;
   const run=()=>{for(let i=0;i<2;i++)step(Math.max(.012,.05*(1-k/110)));put();if(++k<120)raf=requestAnimationFrame(run)};
@@ -275,11 +285,13 @@ function step(g){for(const n of N)if(!n.hold){n.x+=(195-n.x)*g*.8;n.y+=(BH/2-n.y
   for(let q=0;q<3;q++){for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||.1,o=a.r+b.r+3-m;if(o>0){const ux=dx/m*o/2,uy=dy/m*o/2;if(!a.hold){a.x-=ux;a.y-=uy}if(!b.hold){b.x+=ux;b.y+=uy}}}
     for(const n of N){n.x=Math.min(WD-n.r-2,Math.max(n.r+2,n.x));n.y=Math.min(BH-n.r-2,Math.max(n.r+2,n.y))}}}
 const put=()=>{for(const n of N)n.e.setAttribute('transform',`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`)};
-function skin(){for(const n of N){const me=n.b.d===sel,k=me?'var(--bg)':inkOn(n.c),e=n.e.children;e[0].setAttribute('fill',me?'var(--ink)':rgb(n.c));if(e.length>2)e[1].setAttribute('stroke',k);n.e.lastElementChild.setAttribute('fill',k)}}
+function skin(){for(const n of N){const me=n.b.d===sel,e=n.e.children,o=e[0];let [,f,k]=CONT[zoneOf(n.b.d)]||SIN,w='none',q=0;
+    if(me){w=f==='#000000'?'#8A8A94':f;q=5;f='#fff';k='#1B1B1F'}else if(f==='#000000'){w='#8A8A94';q=1.5}
+    o.setAttribute('fill',f);o.setAttribute('stroke',w);o.setAttribute('stroke-width',q);o.setAttribute('r',(n.r-q/2).toFixed(1));if(e.length>2){e[1].setAttribute('stroke',k);e[1].setAttribute('r',(n.r-3.5-(q>2?3:0)).toFixed(1))}n.e.lastElementChild.setAttribute('fill',k)}}
 const flip=k=>{const q=Math.max(0,Math.min(pages()-1,pg+k));if(q===pg)return;pg=q;sel=Lv[pg*per()].d;bub(k);pickBar()};
 
 function visual(L){if(!VI.isConnected)$('res').replaceChildren(VI);Lv=L;pg=Math.min(pg,pages()-1);
-  const key=[pg,night(),S.o,...L.map(b=>b.d+b.f.p+b.x)].join();if(drawn!==key){drawn=key;const w=G.clientWidth;BH=Math.round(Math.min(410,Math.max(340,(innerHeight-G.getBoundingClientRect().top-scrollY-168)*WD/w)));bub(0)}else skin()}
+  const key=[pg,S.o,...L.map(b=>b.d+b.f.p+b.x)].join();if(drawn!==key){drawn=key;const w=G.clientWidth;BH=Math.round(Math.min(410,Math.max(300,(innerHeight-G.getBoundingClientRect().top-scrollY-200)*WD/w)));bub(0)}else skin()}
 {let pin=null,dr=null;const pt=(X,Y)=>{const b=G.getBoundingClientRect(),k=WD/b.width;return [(X-b.left)*k,(Y-b.top)*k]},gap2=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),at=(x,y)=>N.find(n=>Math.hypot(n.x-x,n.y-y)<n.r);
 ZB.children[0].onclick=()=>flip(-1);ZB.children[2].onclick=()=>flip(1);
 G.onclick=e=>{e.stopPropagation();if(Date.now()<noClick)return;const [x,y]=pt(e.clientX,e.clientY);const n=at(x,y);if(n){sel=n.b.d;skin();pickBar()}};
@@ -297,6 +309,7 @@ for(const t of ['gesturestart','gesturechange'])G.addEventListener(t,e=>e.preven
 G.addEventListener('mousedown',e=>start(e.clientX,e.clientY));addEventListener('mousemove',e=>{if(dr)move(e.clientX,e.clientY)});addEventListener('mouseup',()=>{if(dr)end()});}
 $('res').onclick=e=>{if(Date.now()<noClick)return;const b=e.target.closest('[data-d]');if(b){sel=b.dataset.d;const y=scrollY;results();scrollTo(0,y);$('res').querySelector(`[data-d="${sel}"]`)?.focus({preventScroll:true})}};
 $('pick').onclick=e=>{const b=e.target.closest('[data-fly]');if(b)openFlights(b.dataset.fly)};
+$('cont').onclick=e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;S.off=S.off.includes(z)?S.off.filter(k=>k!==z):[...S.off,z];save();conts();if(raw.length){pickList();results()}};
 $('exact').onchange=e=>{S.exact=e.target.checked;save();if(raw.length){pickList();results()}};
 $('direct').onchange=e=>{S.direct=e.target.checked;save();explore()};
 $('max').oninput=e=>{const v=+e.target.value;S.max=v>=CEIL?0:v;maxText();if(raw.length)results()};$('max').onchange=save;
