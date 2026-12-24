@@ -66,8 +66,60 @@ async function pasos({ o, ida, min, max, pag, directo }, env) {
   for (let f = pag === 3 ? mas(m + '-01', min) : corte; f <= fin && (pag !== 3 || f < corte); f = mas(f, 1)) if (f >= hoy()) lista.push(['prices_for_dates', { ...base, destination: o, departure_at: f }]);
   const { filas: [idas, ...vueltas], fallos } = await varias(env, lista), a = {}, mejor = {};
   for (const v of idas) if (v.d !== o && v.dep.slice(0, 10) >= hoy() && !(a[v.d]?.p <= v.p)) a[v.d] = v;
-  for (const f of vueltas) for (const b of f) { const i = a[b.o], n = i && dias({ dep: i.dep, ret: b.dep }); if (i && n >= min && n <= max && !(mejor[b.o]?.p <= i.p + b.p)) mejor[b.o] = { d: b.o, p: i.p + b.p, air: i.air, dep: i.dep, ret: b.dep, esc: i.esc, escV: b.esc, min: i.min, minV: b.min, v: i.v, x: 1, s: 1 }; }
+  for (const f of vueltas) for (const b of f) { const i = a[b.o], n = i && dias({ dep: i.dep, ret: b.dep }); if (i && n >= min && n <= max && !(mejor[b.o]?.p <= i.p + b.p)) mejor[b.o] = { d: b.o, p: i.p + b.p, air: i.air, airV: b.air, dep: i.dep, ret: b.dep, esc: i.esc, escV: b.esc, min: i.min, minV: b.min, v: i.v, x: 1, s: 1 }; }
   return { idas: Object.keys(a).length, vueltas: vueltas.reduce((s, f) => s + f.length, 0), destinos: Object.keys(mejor).length, vuelos: Object.values(mejor).sort((x, y) => x.p - y.p), fallos };
+}
+
+// Escapadas: todas las semanas del año con el día y la hora de salida y de vuelta que se quieran (0 domingo ... 6 sábado). Sin destino va en 4 partes de 13 semanas
+const hora = s => Number(s.slice(11, 13));
+async function escapadas({ o, d, sal, hs, vue, hv, pag, directo }, env) {
+  const n = (vue - sal + 7) % 7 || 7, va = f => new Date(f.dep.slice(0, 10)).getUTCDay() === sal && hora(f.dep) >= hs, vb = f => new Date(f.dep.slice(0, 10)).getUTCDay() === vue && hora(f.dep) >= hv;
+  const vj = f => va(f) && dias(f) === n && hora(f.ret) >= hv, base = { direct: directo, sorting: 'price', limit: 1000 }, lista = [];
+  let f = mas(hoy(), 1); while (new Date(f).getUTCDay() !== sal) f = mas(f, 1);
+  if (d) {
+    // Un destino, en 2 partes de 26 semanas: viajes cerrados de cada escapada y, por meses, las idas (parte 1) y las vueltas (parte 2) sueltas
+    for (let i = 0, m = mes(hoy()); i < 12; i++, m = sigue(m)) lista.push(['prices_for_dates', { ...base, origin: pag === 1 ? o : d, destination: pag === 1 ? d : o, departure_at: m, one_way: true }]);
+    f = mas(f, (pag - 1) * 182);
+    for (let i = 0; i < 26; i++, f = mas(f, 7)) lista.push(['prices_for_dates', { ...base, origin: o, destination: d, departure_at: f, return_at: mas(f, n), one_way: false }]);
+    const { filas, fallos } = await varias(env, lista), s = filas.slice(0, 12).flat();
+    return { ida: pag === 1 ? s.filter(va) : [], vuelta: pag === 1 ? [] : s.filter(vb), juntos: filas.slice(12).flat().filter(vj), fallos };
+  }
+  f = mas(f, (pag - 1) * 91);
+  for (let i = 0; i < 13; i++, f = mas(f, 7)) lista.push(['prices_for_dates', { ...base, origin: o, departure_at: f, one_way: true, unique: true }], ['prices_for_dates', { ...base, destination: o, departure_at: mas(f, n), one_way: true, unique: true }], ['prices_for_dates', { ...base, origin: o, departure_at: f, return_at: mas(f, n), one_way: false }]);
+  const { filas, fallos } = await varias(env, lista), mejor = {}, sem = {};
+  for (let i = 0; i < filas.length; i += 3) {
+    const a = {}, w = {}, pon = v => { if (!(w[v.d]?.p <= v.p)) w[v.d] = v; };
+    for (const v of filas[i]) if (va(v) && !(a[v.d]?.p <= v.p)) a[v.d] = v;
+    for (const b of filas[i + 1]) { const x = a[b.o]; if (x && vb(b)) pon({ d: b.o, p: x.p + b.p, air: x.air, airV: b.air, dep: x.dep, ret: b.dep, esc: x.esc, escV: b.esc, min: x.min, minV: b.min, v: x.v, x: 1, s: 1 }); }
+    for (const v of filas[i + 2]) if (vj(v)) { delete v.link; v.x = 1; pon(v); }
+    for (const v of Object.values(w)) { if (v.d === o) continue; sem[v.d] = (sem[v.d] || 0) + 1; if (!(mejor[v.d]?.p <= v.p)) mejor[v.d] = v; }
+  }
+  return { vuelos: Object.values(mejor).map(v => ({ ...v, sem: sem[v.d] })).sort((x, y) => x.p - y.p), fallos };
+}
+
+// ¿Es buen precio?: cada día se mira lo mejor de cada destino en los próximos 12 meses y se va afinando lo que es normal. tipo 1: ida y vuelta; 0: solo ida
+async function normal(o, tipo, env, uso) {
+  const k = 'base|' + o + '|' + tipo, g = await env.DB.prepare('SELECT r FROM busquedas WHERE k = ?').bind(k).first(), dia = hoy();
+  const b = g ? JSON.parse(g.r) : { desde: dia, dias: 0, dia: '', uso: dia, d: {} };
+  if (b.dia !== dia) {
+    const ms = [mes(dia)]; while (ms.length < 12) ms.push(sigue(ms[ms.length - 1]));
+    const { filas } = await varias(env, ms.map(m => ['prices_for_dates', { origin: o, departure_at: m, return_at: tipo ? m : '', one_way: !tipo, unique: true, sorting: 'price', limit: 1000 }])), hoyP = {};
+    ms.forEach((m, i) => { for (const v of filas[i]) { const c = hoyP[v.d] ||= {}; if (v.d !== o && !(c[m] <= v.p)) c[m] = v.p; } });
+    for (const [d, c] of Object.entries(hoyP)) for (const [m, p] of Object.entries(c)) { const x = (b.d[d] ||= {})[m]; b.d[d][m] = x ? [Math.round((x[0] + (p - x[0]) * Math.max(.1, 1 / (x[1] + 1))) * 10) / 10, x[1] + 1] : [p, 1]; }
+    for (const c of Object.values(b.d)) for (const m of Object.keys(c)) if (m < ms[0]) delete c[m];
+    b.dia = dia; b.dias++; if (uso) b.uso = dia;
+    await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO busquedas (k, t, r) VALUES (?, ?, ?)').bind(k, 9e15, JSON.stringify(b)), env.DB.prepare('INSERT OR REPLACE INTO precios (o, tipo, dia, r) VALUES (?, ?, ?, ?)').bind(o, tipo, dia, JSON.stringify(hoyP))]);
+  }
+  else if (uso && b.uso !== dia) await env.DB.prepare("UPDATE busquedas SET r = json_set(r, '$.uso', ?) WHERE k = ?").bind(dia, k).run();
+  const med = {};
+  for (const [d, c] of Object.entries(b.d)) { const l = Object.values(c).map(x => x[0]).sort((x, y) => x - y); if (l.length >= 3) med[d] = Math.round((l[(l.length - 1) >> 1] + l[l.length >> 1]) / 2); }
+  return { desde: b.desde, dias: b.dias, normal: med };
+}
+// Cada madrugada, de una en una, las ciudades de origen usadas en el último mes
+async function madrugada(env) {
+  const { results } = await env.DB.prepare("SELECT k, json_extract(r, '$.dia') dia, json_extract(r, '$.uso') uso FROM busquedas WHERE k LIKE 'base|%'").all();
+  const x = results.filter(r => r.dia !== hoy() && r.uso >= mas(hoy(), -30)).sort((a, b) => a.uso < b.uso ? 1 : -1)[0];
+  if (x) await normal(x.k.split('|')[1], Number(x.k.split('|')[2]), env, false);
 }
 
 // Un destino: lo mejor de cada día para la ida y para la vuelta, y los viajes de ida y vuelta vistos ese mes
@@ -152,6 +204,7 @@ function leer(u) {
 }
 
 export default {
+  async scheduled(ev, env) { await madrugada(env); },
   async fetch(req, env) {
     const u = new URL(req.url), origen = req.headers.get('Origin'), cab = { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin', 'Cache-Control': 'no-store' };
     if (WEBS.includes(origen)) cab['Access-Control-Allow-Origin'] = origen;
@@ -159,12 +212,18 @@ export default {
     if (origen && !WEBS.includes(origen)) return out({ error: 'Web no permitida' }, 403);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cab });
     if (req.method !== 'GET') return out({ error: 'Solo lectura' }, 405);
-    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
+    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
     if (!env.TRAVELPAYOUTS_TOKEN) return out({ error: 'Falta guardar la clave TRAVELPAYOUTS_TOKEN en Cloudflare' }, 500);
     try {
       if (u.pathname === '/') { // comprobación: abre esta dirección en el navegador
         const ida = mas(hoy(), 45), r = await explorar({ o: 'BCN', ida, vuelta: mas(ida, 7), margen: 1, directo: false }, env);
         return out({ funciona: true, prueba: 'Barcelona, una semana desde el ' + ida, destinos: r.vuelos.length, enEsasFechas: r.vuelos.filter(v => v.x).length, ejemplos: r.vuelos.slice(0, 5) });
+      }
+      const g = k => u.searchParams.get(k) || '', num = (k, x) => { const n = Number(g(k)); return g(k) !== '' && Number.isInteger(n) && n >= 0 && n <= x ? n : null; };
+      if (u.pathname === '/normal') return iata(g('o')) ? out(await normal(g('o'), g('tipo') === '0' ? 0 : 1, env, true)) : out({ error: 'Falta el origen' }, 400);
+      if (u.pathname === '/escapadas') {
+        const e = { o: g('o'), d: g('d'), sal: num('sal', 6), hs: num('hs', 23), vue: num('vue', 6), hv: num('hv', 23), pag: num('pag', 4) || 1, directo: g('directo') === '1' };
+        return iata(e.o) && (!e.d || iata(e.d)) && [e.sal, e.hs, e.vue, e.hv].every(x => x !== null) ? out(await escapadas(e, env)) : out({ error: 'Los días de la escapada no son válidos' }, 400);
       }
       const q = leer(u);
       if (q.error) return out(q, 400);
