@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buscador de vuelos</title>
-<meta name="app-version" content="v0.10 · 2026-12-24 23:10">
+<meta name="app-version" content="v0.11 · 2026-12-24 23:15">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -57,7 +57,7 @@ a{color:inherit}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chk{display:flex;align-items:center;gap:7px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}.bar{flex-wrap:wrap}.bar.row{gap:6px 10px}.bar .chk{font-size:14px;gap:6px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;flex:none}
-#vis{-webkit-user-select:none;user-select:none;cursor:pointer;overflow:hidden;touch-action:pan-y}#vis svg{display:block;width:100%;height:auto;pointer-events:none}
+#vis{-webkit-user-select:none;user-select:none;cursor:pointer;overflow:hidden;touch-action:pan-y}#vis svg>g{opacity:.7;transition:opacity .25s}#vis svg{display:block;width:100%;height:auto;pointer-events:none}
 .zoom{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;padding:2px 16px 8px;text-align:center}.zoom b{display:block;font-size:23px;line-height:1.15;font-weight:800}.zoom span{font-size:14px;color:var(--mut)}
 .zoom>button{height:46px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);font-size:24px;font-weight:700;line-height:1;padding:0}.zoom>button:disabled{opacity:.25}.zoom .link{min-height:0;font-size:14px;color:var(--ink)}
 .spot.mini{padding:0;gap:0;font-size:12px;line-height:13px}.spot.mini b{width:100%;text-align:center;font-size:13px;line-height:15px;padding:2px 0 1px;border-radius:4px;box-shadow:0 0 0 1px rgba(27,27,31,.22)}
@@ -285,22 +285,24 @@ function step(g){for(const n of N)if(!n.hold){n.x+=(195-n.x)*g*.8;n.y+=(BH/2-n.y
   for(let q=0;q<3;q++){for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||.1,o=a.r+b.r+3-m;if(o>0){const ux=dx/m*o/2,uy=dy/m*o/2;if(!a.hold){a.x-=ux;a.y-=uy}if(!b.hold){b.x+=ux;b.y+=uy}}}
     for(const n of N){n.x=Math.min(WD-n.r-2,Math.max(n.r+2,n.x));n.y=Math.min(BH-n.r-2,Math.max(n.r+2,n.y))}}}
 const put=()=>{for(const n of N)n.e.setAttribute('transform',`translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})`)};
-function skin(){for(const n of N){const me=n.b.d===sel,e=n.e.children,o=e[0];let [,f,k]=CONT[zoneOf(n.b.d)]||SIN,w='none',q=0;
-    if(me){w=f==='#000000'?'#8A8A94':f;q=5;f='#fff';k='#1B1B1F'}else if(f==='#000000'){w='#8A8A94';q=1.5}
-    o.setAttribute('fill',f);o.setAttribute('stroke',w);o.setAttribute('stroke-width',q);o.setAttribute('r',(n.r-q/2).toFixed(1));if(e.length>2){e[1].setAttribute('stroke',k);e[1].setAttribute('r',(n.r-3.5-(q>2?3:0)).toFixed(1))}n.e.lastElementChild.setAttribute('fill',k)}}
+/* La seleccionada conserva su color y crece un poco; las demás bajan de intensidad */
+function skin(){for(const n of N){const me=n.b.d===sel,g=me?1.12:1,e=n.e.children,o=e[0],x=n.e.lastElementChild,[,f,k]=CONT[zoneOf(n.b.d)]||SIN,af=f==='#000000';n.r0??=n.r;n.r=n.r0*g;
+    n.e.style.opacity=me?1:'';o.setAttribute('fill',f);o.setAttribute('stroke',af?'#8A8A94':'none');o.setAttribute('stroke-width',1.5);o.setAttribute('r',(n.r-(af?.8:0)).toFixed(1));
+    if(e.length>2){e[1].setAttribute('stroke',k);e[1].setAttribute('r',(n.r-3.5).toFixed(1))}x.setAttribute('fill',k);x.setAttribute('transform',`scale(${g})`)}}
+const settle=()=>{cancelAnimationFrame(raf);if(calm.matches){for(let i=0;i<150;i++)step(.02);return put()}let k=0;const run=()=>{step(.02);put();if(++k<70)raf=requestAnimationFrame(run)};run()};
 const flip=k=>{const q=Math.max(0,Math.min(pages()-1,pg+k));if(q===pg)return;pg=q;sel=Lv[pg*per()].d;bub(k);pickBar()};
 
 function visual(L){if(!VI.isConnected)$('res').replaceChildren(VI);Lv=L;pg=Math.min(pg,pages()-1);
   const key=[pg,S.o,...L.map(b=>b.d+b.f.p+b.x)].join();if(drawn!==key){drawn=key;const w=G.clientWidth;BH=Math.round(Math.min(410,Math.max(300,(innerHeight-G.getBoundingClientRect().top-scrollY-200)*WD/w)));bub(0)}else skin()}
 {let pin=null,dr=null;const pt=(X,Y)=>{const b=G.getBoundingClientRect(),k=WD/b.width;return [(X-b.left)*k,(Y-b.top)*k]},gap2=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),at=(x,y)=>N.find(n=>Math.hypot(n.x-x,n.y-y)<n.r);
 ZB.children[0].onclick=()=>flip(-1);ZB.children[2].onclick=()=>flip(1);
-G.onclick=e=>{e.stopPropagation();if(Date.now()<noClick)return;const [x,y]=pt(e.clientX,e.clientY);const n=at(x,y);if(n){sel=n.b.d;skin();pickBar()}};
+G.onclick=e=>{e.stopPropagation();if(Date.now()<noClick)return;const [x,y]=pt(e.clientX,e.clientY);const n=at(x,y);if(n){sel=n.b.d;skin();settle();pickBar()}};
 const start=(X,Y)=>{const [x,y]=pt(X,Y);const n=at(x,y);dr=n?{n,X,Y,mv:false}:null};
 const move=(X,Y)=>{if(!dr)return false;if(!dr.mv&&Math.hypot(X-dr.X,Y-dr.Y)<8)return false;
   if(!dr.mv&&Math.abs(Y-dr.Y)>Math.abs(X-dr.X)*1.2&&dr.touch){dr=null;return false} // en vertical se desplaza la página
   if(!dr.mv)cancelAnimationFrame(raf);dr.mv=true;
   const [x,y]=pt(X,Y);dr.n.hold=true;dr.n.x=x;dr.n.y=y;step(.03);step(.03);put();return true};
-const end=()=>{if(dr?.mv){noClick=Date.now()+350;dr.n.hold=false;let k=0;const run=()=>{step(.03);put();if(++k<70)raf=requestAnimationFrame(run)};run()}dr=null};
+const end=()=>{if(dr?.mv){noClick=Date.now()+350;dr.n.hold=false;settle()}dr=null};
 G.addEventListener('touchstart',e=>{if(e.touches.length===2){e.preventDefault();if(dr)dr.n.hold=false;dr=null;pin={d:gap2(e.touches)||1}}else{start(e.touches[0].clientX,e.touches[0].clientY);if(dr)dr.touch=true}},{passive:false});
 G.addEventListener('touchmove',e=>{if(pin){if(e.touches.length<2)return;if(e.cancelable)e.preventDefault();const q=Math.log2(gap2(e.touches)/pin.d);if(Math.abs(q)>.5){pin.d=gap2(e.touches);flip(q>0?-1:1)}}
   else if(move(e.touches[0].clientX,e.touches[0].clientY)&&e.cancelable)e.preventDefault()},{passive:false});
