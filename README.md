@@ -2,9 +2,11 @@
 
 Buscador de vuelos personal: origen, fechas y destino opcional, con los destinos en círculos por rango de precio.
 
-**Estado: v0.5.** Los precios, horarios y compañías son de ejemplo. Las búsquedas y los avisos se guardan solo en el navegador.
+**Estado: v0.6.** Los precios son reales, vistos por usuarios de Aviasales en los últimos días. Las búsquedas y los avisos se guardan solo en el navegador; los avisos todavía no llegan al móvil.
 
-Todo está en `index.html`, sin compilación. Los datos de ejemplo salen de la función `flights()`, que es la que habrá que cambiar al conectar precios reales.
+- `index.html`: la app entera, sin compilación.
+- `ciudades.js`: ciudades y zonas horarias, de OpenTravelData y GeoNames (CC BY 4.0).
+- `worker/vuelos.js`: el intermediario de Cloudflare que pide los precios. `/explorar` da todos los destinos y `/ruta` los precios de un trayecto.
 
 Las claves de los servicios de precios no deben guardarse nunca en este repositorio, porque es público.
 
