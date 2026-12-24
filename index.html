@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buscador de vuelos</title>
-<meta name="app-version" content="v0.12 · 2026-12-24 23:55">
+<meta name="app-version" content="v0.13 · 2026-12-25 00:05">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -55,6 +55,7 @@ a{color:inherit}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chk{display:flex;align-items:center;gap:7px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}.bar{flex-wrap:wrap}.bar.row{gap:6px 10px}.bar .chk{font-size:14px;gap:6px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;flex:none}
+#escalas{flex:none;width:106px;height:33px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-weight:600;font-size:16px;padding:0 4px}#escalas.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 #vis{-webkit-user-select:none;user-select:none;cursor:pointer;overflow:hidden;touch-action:pan-y}#vis svg>g{opacity:.7;transition:opacity .25s}#vis svg{display:block;width:100%;height:auto;pointer-events:none}
 .zoom{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;padding:2px 12px 3px;text-align:center}.zoom b{display:block;font-size:20px;line-height:1.1;font-weight:800}.zoom span{display:block;font-size:12px;line-height:1.25;color:var(--mut)}
 .zoom>button{height:34px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);font-size:24px;font-weight:700;line-height:1;padding:0}.zoom>button:disabled{opacity:.25}.zoom .link{min-height:0;font-size:14px;color:var(--ink)}
@@ -77,7 +78,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 <button id="f-f"><small>Fechas</small><b></b></button><button id="f-m"><small>Margen</small><b></b></button>
 </div></div>
 <div class="bar row"><div class="seg" id="vs"><button data-vw="bub">Burbujas</button><button data-vw="list">Lista</button></div>
-<label class="chk"><input type="checkbox" id="direct">Directos</label><label class="chk"><input type="checkbox" id="exact">Mis fechas</label></div>
+<select id="escalas" aria-label="Escalas"><option value="">Escalas</option><option value="0">Directos</option><option value="1">1 escala</option><option value="2">2 o más</option></select><label class="chk"><input type="checkbox" id="exact">Mis fechas</label></div>
 <label class="range" id="maxl"><span>Hasta</span><input type="range" id="max" min="30" max="1500" step="10"><output id="maxt"></output></label>
 <div id="res"></div>
 <div class="abajo"><div class="pick row" id="pick"></div>
@@ -202,7 +203,7 @@ const leg=(from,to,air,dep,min,esc)=>{ // salida y llegada en hora local de cada
   const h=+dep.slice(11,13)*60+ +dep.slice(14,16),z=/([+-])(\d\d):(\d\d)$/.exec(dep),o1=z?(z[1]==='-'?-1:1)*(z[2]*60+ +z[3]):0,tz=A[to]?.tz;
   let arr=null,plus=0;if(min&&tz){const t=h+min+off(tz,dep.slice(0,10))-o1;plus=Math.floor(t/1440);arr=((t%1440)+1440)%1440}
   return {from,to,air,day:dep.slice(0,10),t1:h,t2:arr,plus,min,esc}};
-const asList=(o,v)=>v.map(f=>({d:f.d,dep:f.dep.slice(0,10),ret:f.ret.slice(0,10),x:f.x,v:f.v,f:{p:f.p,min:f.min,stops:Array(f.esc)}}));
+const asList=(o,v)=>v.map(f=>({d:f.d,dep:f.dep.slice(0,10),ret:f.ret.slice(0,10),x:f.x,v:f.v,f:{p:f.p,min:f.min,stops:Array(Math.max(f.esc,f.escV||0))}}));
 const askAll=q=>ask('/explorar',q.month?{o:q.o,ida:q.month+'-01',vuelta:q.ret?q.month+'-28':'',margen:0,directo:q.direct?1:0,mes:1}:{o:q.o,ida:q.dep,vuelta:q.ret,margen:q.flex,directo:q.direct?1:0}).then(r=>r.vuelos);
 const askRoute=(o,d,dep,ret,direct)=>ask('/ruta',{o,d,ida:dep,vuelta:ret,directo:direct?1:0});
 /* Opciones de una fecha: ida y vuelta por separado (lo mejor de cada día) y viajes completos */
@@ -213,10 +214,10 @@ function options(R,o,d,dep,ret){
   return out.sort((x,y)=>x.p-y.p)}
 const whole=(o,d,f)=>({p:f.p,legs:[leg(o,d,f.air,f.dep,f.min,f.esc),leg(d,o,f.air,f.ret,f.minV,f.escV)],links:[['Ver oferta',f.link]],v:f.v,web:f.web});
 /* Los mejores viajes de un mes: los que se han visto enteros y los de dos billetes con 2 a 10 días en medio. Uno por par de fechas */
-function delMes(R,o,d,ret){
+function delMes(R,o,d,ret,ok=()=>true){
   const one=(a,b)=>({p:a.p+(b?b.p:0),legs:[leg(o,d,a.air,a.dep,a.min,a.esc),...(b?[leg(d,o,b.air,b.dep,b.min,b.esc)]:[])],apart:!!b,links:b?[['Ver la ida',a.link],['Ver la vuelta',b.link]]:[['Ver oferta',a.link]],v:[a.v,b?.v].filter(Boolean).sort()[0],web:[...new Set([a.web,b?.web].filter(Boolean))].join(' y ')}),
     L=ret?[...R.juntos.map(f=>whole(o,d,f)),...R.ida.flatMap(a=>R.vuelta.filter(b=>{const n=gap(a.dep.slice(0,10),b.dep.slice(0,10));return n>=2&&n<=10}).map(b=>one(a,b)))]:R.ida.map(a=>one(a)),seen=new Set();
-  return L.filter(f=>f.legs[0].day>=today).sort((x,y)=>x.p-y.p).filter(f=>{const k=f.legs.map(l=>l.day).join();return !seen.has(k)&&seen.add(k)}).slice(0,15)}
+  return L.filter(f=>f.legs[0].day>=today&&ok(f)).sort((x,y)=>x.p-y.p).filter(f=>{const k=f.legs.map(l=>l.day).join();return !seen.has(k)&&seen.add(k)}).slice(0,15)}
 const askMes=(o,d,m,ret,direct)=>askRoute(o,d,m+'-10',ret?m+'-17':'',direct);
 const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const wait=t=>`<div class="wait" role="status"><svg viewBox="0 0 170 170" aria-hidden="true" fill="none"><circle cx="85" cy="85" r="72" stroke="var(--line)" stroke-width="2"/><circle cx="85" cy="85" r="44" stroke="var(--line)" stroke-width="2"/><circle cx="85" cy="85" r="16" fill="var(--y)"/><g class="o"><path transform="translate(157 85) rotate(180) scale(.26)" fill="var(--ink)" stroke="var(--bg)" stroke-width="14" paint-order="stroke" d="${PLANE}"/></g></svg><span>${t}</span></div>`;
@@ -224,8 +225,8 @@ const oops=(e,id)=>`<div class="empty"><h2>No se han podido cargar los precios</
 
 /* ---------- Estado ---------- */
 const KEY='vuelos1';let S;
-const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,max:0,month:'',view:'bub',sort:'p',exact:false,off:[],alerts:[]}};
-const load=()=>{S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x)Object.assign(S,x)}catch{}
+const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,esc:'',max:0,month:'',view:'bub',sort:'p',exact:false,off:[],alerts:[]}};
+const load=()=>{S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x)Object.assign(S,x);if(x?.direct&&x.esc==null)S.esc='0'}catch{}S.direct=S.esc==='0';
   const old={CDG:'PAR',LHR:'LON',FCO:'ROM',MXP:'MIL',KEF:'REK',ARN:'STO',TFN:'TCI',NRT:'TYO',ICN:'SEL',PEK:'BJS',JFK:'NYC',YUL:'YMQ',GRU:'SAO',EZE:'BUE',DSS:'DKR'},cv=c=>old[c]||c; // antes se guardaban aeropuertos; ahora, ciudades
   if(S.view!=='list')S.view='bub';S.o=cv(S.o);S.d=cv(S.d);for(const a of S.alerts){a.o=cv(a.o);a.d=cv(a.d);a.h||=[]}
   if(S.dep<today){const f=fresh();S.dep=f.dep;S.ret=S.ret&&f.ret}if(S.month<today.slice(0,7))S.month='';S.alerts=S.alerts.filter(a=>a.month?a.month>=today.slice(0,7):a.dep>=today)};
@@ -238,12 +239,12 @@ const CEIL=1500;
 function form(){
   const set=(id,t)=>$(id).querySelector('b').textContent=t;
   set('f-o',C(S.o));set('f-d',S.d?C(S.d):'Cualquier destino');{const t=cuando(S);set('f-f',t[0].toUpperCase()+t.slice(1))}set('f-m',S.month?'Mes entero':S.flex?'± '+S.flex+(S.flex===1?' día':' días'):'Exactas');
-  conts();$('direct').checked=S.direct;$('exact').checked=S.exact;$('exact').parentElement.hidden=!!S.month;$('max').value=S.max||CEIL;maxText();
+  conts();$('escalas').value=S.esc;$('escalas').classList.toggle('on',!!S.esc);$('exact').checked=S.exact;$('exact').parentElement.hidden=!!S.month;$('max').value=S.max||CEIL;maxText();
   for(const b of $('vs').children)b.setAttribute('aria-pressed',b.dataset.vw===S.view);$('maxl').hidden=S.view!=='list';
 }
 const maxText=()=>$('maxt').textContent=S.max?eur(S.max):'Sin límite';
 let turnNo=0,raw=[],stale='';
-const pickList=()=>{list=raw.filter(b=>(b.x||!S.exact||S.month)&&!S.off.includes(zoneOf(b.d))&&(!S.off.length||zoneOf(b.d)!=='x'));pg=0;sel=''};
+const pickList=()=>{list=raw.filter(b=>vale(b.f.stops.length)&&(b.x||!S.exact||S.month)&&!S.off.includes(zoneOf(b.d))&&(!S.off.length||zoneOf(b.d)!=='x'));pg=0;sel=''};
 /* Continentes: todos encendidos de entrada; al apagar uno, sus destinos se van y los rangos de precio se recalculan */
 const conts=()=>{$('cont').innerHTML=Object.entries(CONT).map(([k,[n,c,i,l]])=>`<button data-z="${k}"${l?` aria-label="${l}"`:''} aria-pressed="${!S.off.includes(k)}" style="--c:${k==='af'?'#8A8A94':c};--i:${i}${k==='af'&&!S.off.includes(k)?';background:#000':''}">${n}</button>`).join('')}
 async function explore(){
@@ -255,6 +256,8 @@ async function explore(){
     raw=k.v;stale='Sin conexión: precios guardados el '+new Date(k.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}
   finally{clearTimeout(slow)}
   pickList();results()}
+/* Filtro de escalas: cuenta el trayecto que más tiene, ida o vuelta */
+const vale=n=>!S.esc||(S.esc==='2'?n>=2:n===+S.esc),valeF=f=>vale(Math.max(...f.legs.map(l=>l.esc)));
 const esc=n=>n?n+(n===1?' escala':' escalas'):'Directo';
 const info=b=>esc(b.f.stops.length)+(b.f.min?', '+dur(b.f.min):'');
 function pickBar(){const b=list.find(x=>x.d===sel);
@@ -264,7 +267,7 @@ function pickBar(){const b=list.find(x=>x.d===sel);
 function results(){
   const L=list.filter(b=>S.view!=='list'||!S.max||b.f.p<=S.max);
   if(!L.some(b=>b.d===sel)){sel=L[0]?.d||'';pg=0}
-  if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${['Prueba otras fechas o más margen',S.max&&S.view==='list'&&'sube el precio máximo',S.direct&&'quita «Directos»',S.off.length&&'enciende más continentes abajo',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
+  if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${['Prueba otras fechas o más margen',S.max&&S.view==='list'&&'sube el precio máximo',S.esc&&'elige todas las escalas',S.off.length&&'enciende más continentes abajo',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
   else if(S.view==='list')$('res').innerHTML=L.map(b=>`<button class="dest ${b.d===sel?'on':''}" data-d="${b.d}"><b>${b.d}</b><span><span style="font-weight:600">${dot(zoneOf(b.d))}${C(b.d)}</span><br><span class="mut">${span(b.dep,b.ret)}. ${info(b)}</span></span><b>${eur(b.f.p)}</b></button>`).join('');
   else{pickBar();visual(L)}
   pickBar();
@@ -329,7 +332,7 @@ $('res').onclick=e=>{if(Date.now()<noClick)return;const b=e.target.closest('[dat
 $('pick').onclick=e=>{const b=e.target.closest('[data-fly]');if(b)openFlights(b.dataset.fly)};
 $('cont').onclick=e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;S.off=S.off.includes(z)?S.off.filter(k=>k!==z):[...S.off,z];save();conts();if(raw.length){pickList();results()}};
 $('exact').onchange=e=>{S.exact=e.target.checked;save();if(raw.length){pickList();results()}};
-$('direct').onchange=e=>{S.direct=e.target.checked;save();explore()};
+$('escalas').onchange=e=>{const d=S.direct;S.esc=e.target.value;S.direct=S.esc==='0';save();if(d!==S.direct||!raw.length)explore();else{form();pickList();results()}};
 $('max').oninput=e=>{const v=+e.target.value;S.max=v>=CEIL?0:v;maxText();if(raw.length)results()};$('max').onchange=save;
 $('vs').onclick=e=>{const b=e.target.closest('[data-vw]');if(!b||b.dataset.vw===S.view)return;cancelAnimationFrame(raf);S.view=b.dataset.vw;
   const i=list.findIndex(x=>x.d===sel);if(i>=0&&S.view==='bub')pg=Math.floor(i/(list.length<=24?list.length:20));save();form();if(raw.length)results()};
@@ -351,8 +354,8 @@ function trend(h,n){const s=h.map(x=>x[1]),mn=Math.min(...s,n?n[0]:1e9),mx=Math.
   return `<svg viewBox="0 0 350 106" style="display:block;width:100%;height:auto" role="img" aria-label="Precio de los últimos ${h.length} días: de ${eur(s[0])} a ${eur(s.at(-1))}">${n?`<rect x="0" y="${y(n[1])}" width="350" height="${Math.max(2,y(n[0])-y(n[1]))}" rx="4" fill="var(--y)" opacity=".22"/>`:''}<path d="M${h.map((x,i)=>(4+i*340/(h.length-1)).toFixed(1)+' '+y(x[1]).toFixed(1)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="344" cy="${y(s.at(-1))}" r="5" fill="var(--ink)"/><text x="0" y="102" font-size="13" fill="var(--mut)">${dd(h[0][0])}</text><text x="350" y="102" font-size="13" fill="var(--mut)" text-anchor="end">Hoy</text></svg>`}
 function gflights(o,d,dep,ret,url){
   const el=$('gf'),q=gq(o,d,dep,ret),m=MEM['/google?'+new URLSearchParams(q)];if(!el)return;
-  const show=r=>{const F=[...r.vuelos].sort((a,b)=>S.sort==='p'?a.p-b.p:a.min-b.min),long=Math.max(...F.map(f=>f.min)),lv={low:'Está más bajo de lo normal.',typical:'Es un precio normal.',high:'Está más alto de lo normal.'}[r.nivel];
-    el.innerHTML=`<div class="pad" style="padding-bottom:12px;gap:8px"><h2>Ahora en Google Flights</h2>${F.length?`${lv||r.normal?`<p>${lv||''}${r.normal?` Lo habitual es entre ${eur(r.normal[0])} y ${eur(r.normal[1])}.`:''}</p>`:''}${r.historia.length>2?trend(r.historia,r.normal):''}<p class="mut">Mirado a las ${new Date(r.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}. ${ret?'El precio incluye la vuelta; el horario es el de la ida.':'Solo ida.'}</p>`:'<p>No hay vuelos para estas fechas.</p>'}<a class="btn" href="${url}" target="_blank" rel="noopener">Abrir en Google Flights</a></div>
+  const show=r=>{const F=r.vuelos.filter(f=>vale(f.escalas.length)).sort((a,b)=>S.sort==='p'?a.p-b.p:a.min-b.min),long=Math.max(...F.map(f=>f.min)),lv={low:'Está más bajo de lo normal.',typical:'Es un precio normal.',high:'Está más alto de lo normal.'}[r.nivel];
+    el.innerHTML=`<div class="pad" style="padding-bottom:12px;gap:8px"><h2>Ahora en Google Flights</h2>${F.length?`${lv||r.normal?`<p>${lv||''}${r.normal?` Lo habitual es entre ${eur(r.normal[0])} y ${eur(r.normal[1])}.`:''}</p>`:''}${r.historia.length>2?trend(r.historia,r.normal):''}<p class="mut">Mirado a las ${new Date(r.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}. ${ret?'El precio incluye la vuelta; el horario es el de la ida.':'Solo ida.'}</p>`:`<p>No hay vuelos para estas fechas${S.esc?' con esas escalas':''}.</p>`}<a class="btn" href="${url}" target="_blank" rel="noopener">Abrir en Google Flights</a></div>
 ${F.slice(0,5).map(f=>gcard(f,long)).join('')}${F.length>5?`<details><summary>Ver ${F.length-5} más</summary>${F.slice(5).map(f=>gcard(f,long)).join('')}</details>`:''}<h2 style="padding:18px 16px 10px;border-top:2px solid var(--ink)">Vistos estos días</h2>`};
   if(m&&Date.now()-m.t<HALF)return show(m.r);
   el.innerHTML=`<div class="pad" style="padding-block:4px 14px;gap:8px"><button class="btn w" id="gfb">Ver precios de ahora</button><p class="mut" id="gft" role="status">Los busca en Google Flights para tus fechas: ${span(dep,ret)}.</p></div>`;
@@ -368,21 +371,21 @@ async function vuelos(){
   try{R=await(V.mes?askMes(o,d,V.mes,V.ret,S.direct):askRoute(o,d,V.c,ret(V.c),S.direct))}
   catch(e){clearTimeout(slow);if(me()){$('v-vuelos').innerHTML=head+oops(e,'again2');back();$('again2').onclick=vuelos}return}
   clearTimeout(slow);if(!me())return;
-  if(V.mes){const L=delMes(R,o,d,V.ret),t=f=>f.legs.reduce((s,l)=>s+(l.min||9999),0),p=L[0]?.p||0,long=Math.max(1,...L.flatMap(f=>f.legs.map(l=>l.min||0))),al=S.alerts.some(a=>a.o===o&&a.d===d&&a.month===V.mes&&!a.ret===!V.ret);if(S.sort!=='p')L.sort((a,b)=>t(a)-t(b));
+  if(V.mes){const L=delMes(R,o,d,V.ret,valeF),t=f=>f.legs.reduce((s,l)=>s+(l.min||9999),0),p=L[0]?.p||0,long=Math.max(1,...L.flatMap(f=>f.legs.map(l=>l.min||0))),al=S.alerts.some(a=>a.o===o&&a.d===d&&a.month===V.mes&&!a.ret===!V.ret);if(S.sort!=='p')L.sort((a,b)=>t(a)-t(b));
     $('v-vuelos').innerHTML=head+`<div class="bar row" style="padding-bottom:10px"><div class="seg"><button data-sort="p" aria-pressed="${S.sort==='p'}">Mejor precio</button><button data-sort="t" aria-pressed="${S.sort==='t'}">Más corto</button></div></div>
-${L.map(f=>card(f,long,span(f.legs[0].day,f.legs[1]?.day),1)).join('')||`<div class="empty"><h2>Nadie ha visto precios para este mes</h2><p>Prueba otro mes${S.direct?' o quita «Directos»':''}.</p></div>`}
+${L.map(f=>card(f,long,span(f.legs[0].day,f.legs[1]?.day),1)).join('')||`<div class="empty"><h2>Nadie ha visto precios para este mes</h2><p>Prueba otro mes${S.esc?' o elige todas las escalas':''}.</p></div>`}
 <div class="foot"><button class="btn y w" id="mk">${al?'Ver mi aviso':'Avisarme si cambia el precio'}</button></div>`;
     back();$('mk').onclick=()=>{mkAlert(d,V.mes+'-01',V.ret,p,V.mes);go('avisos')};return}
   let first=add(V.c,-3);if(first<today)first=today;
-  const days=[...Array(7)].map((_,i)=>{const x=add(first,i);return {x,p:options(R,o,d,x,ret(x))[0]?.p}}),ps=days.map(x=>x.p).filter(Boolean),lo=Math.min(...ps),hi=Math.max(...ps);
-  const F=options(R,o,d,V.dep,ret(V.dep)),M=[...new Map(R.juntos.filter(f=>f.dep.slice(0,10)!==V.dep||f.ret.slice(0,10)!==ret(V.dep)).sort((a,b)=>b.p-a.p).map(f=>[f.dep.slice(0,10)+f.ret.slice(0,10),f])).values()].sort((a,b)=>a.p-b.p).slice(0,12).map(f=>whole(o,d,f));
+  const days=[...Array(7)].map((_,i)=>{const x=add(first,i);return {x,p:options(R,o,d,x,ret(x)).find(valeF)?.p}}),ps=days.map(x=>x.p).filter(Boolean),lo=Math.min(...ps),hi=Math.max(...ps);
+  const F=options(R,o,d,V.dep,ret(V.dep)).filter(valeF),M=[...new Map(R.juntos.filter(f=>vale(Math.max(f.esc,f.escV||0))&&(f.dep.slice(0,10)!==V.dep||f.ret.slice(0,10)!==ret(V.dep))).sort((a,b)=>b.p-a.p).map(f=>[f.dep.slice(0,10)+f.ret.slice(0,10),f])).values()].sort((a,b)=>a.p-b.p).slice(0,12).map(f=>whole(o,d,f));
   const by=(a,b)=>S.sort==='p'?a.p-b.p:sum(a)-sum(b),sum=f=>f.legs.reduce((s,l)=>s+(l.min||9999),0);F.sort(by);M.sort(by);
   const long=Math.max(1,...[...F,...M].flatMap(f=>f.legs.map(l=>l.min||0)));
   const has=S.alerts.some(a=>!a.month&&a.o===o&&a.d===d&&a.dep===V.dep&&a.ret===ret(V.dep));
   const url='https://www.google.com/travel/flights?hl=es&curr=EUR&q='+encodeURIComponent(`Flights from ${o} to ${d} on ${V.dep}`+(V.len>=0?` through ${ret(V.dep)}`:' one way'));
   $('v-vuelos').innerHTML=head+`<div class="days">${days.map(x=>`<button data-day="${x.x}" aria-pressed="${x.x===V.dep}" aria-label="${day(x.x)}, ${x.p?eur(x.p):'sin precio visto'}"><b>${x.p||'–'}</b><i style="height:${x.p?Math.round(10+36*(x.p-lo)/(hi-lo||1)):3}px"></i><span>${day(x.x)}</span></button>`).join('')}</div>
 <div class="bar row" style="padding-bottom:10px"><div class="seg"><button data-sort="p" aria-pressed="${S.sort==='p'}">Mejor precio</button><button data-sort="t" aria-pressed="${S.sort==='t'}">Más corto</button></div></div><section id="gf"></section>
-${F.map(f=>card(f,long)).join('')||`<div class="empty" style="padding:28px 24px"><h2>Nadie ha visto precios para estas fechas</h2><p>Pulsa «Ver precios de ahora»${S.direct?', quita «Directos»':''} o prueba otro día.</p></div>`}
+${F.map(f=>card(f,long)).join('')||`<div class="empty" style="padding:28px 24px"><h2>Nadie ha visto precios para estas fechas</h2><p>Pulsa «Ver precios de ahora»${S.esc?', elige todas las escalas':''} o prueba otro día.</p></div>`}
 ${M.length?`<h2 style="padding:8px 16px 10px">Otras fechas</h2>${M.map(f=>card(f,long,span(f.legs[0].day,f.legs[1].day))).join('')}`:''}
 <div class="foot"><button class="btn y w" id="mk">${has?'Ver mi aviso':'Avisarme si cambia el precio'}</button></div>`;
   back();gflights(o,d,V.dep,ret(V.dep),url);$('mk').onclick=()=>{mkAlert(d,V.dep,ret(V.dep),F.length?Math.min(...F.map(f=>f.p)):0);go('avisos')};
