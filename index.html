@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buscador de vuelos</title>
-<meta name="app-version" content="v0.9 · 2026-12-24 22:45">
+<meta name="app-version" content="v0.9 · 2026-12-24 22:55">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -261,8 +261,10 @@ const title=(L,sub,lo,hi,sym,names)=>{const a=L[0].f.p,z=L.at(-1).f.p,[m,q,p]=ZB
 /* ---------- Burbujas: un grupo de precio cada vez, más grandes cuanto menos cuestan ---------- */
 const per=()=>Lv.length<=24?Lv.length:20,pages=()=>Math.ceil(Lv.length/per());
 function bub(from){cancelAnimationFrame(raf);const n=per(),L=Lv.slice(pg*n,(pg+1)*n);
-  N=L.map((b,k)=>{const name=C(b.d),need=Math.max(...name.split(/[ -]/).map(q=>tw(q,'600 11.5px')))/1.8,rd=Math.max(Math.min(56,need),52-24*(k/Math.max(1,L.length-1))**.7),a=k*2.4,q=from?from>0?330:30:26*Math.sqrt(k),f1=Math.max(14,rd*.42);
-    let f2=Math.max(11.5,Math.min(15,rd*.3));const l=wrap(name,rd*1.65,'600 '+f2+'px');while(f2>10.5&&Math.max(...l.map(w=>tw(w,'600 '+f2+'px')))>rd*1.84)f2-=.5;
+  const R=L.map((b,k)=>Math.max(Math.min(56,Math.max(...C(b.d).split(/[ -]/).map(q=>tw(q,'600 11.5px')))/1.8),52-24*(k/Math.max(1,L.length-1))**.7));
+  const fit=Math.min(1,Math.sqrt(.7*WD*BH/R.reduce((t,q)=>t+3.1416*(q+1.5)**2,0))); // si no caben, encogen todas por igual
+  N=L.map((b,k)=>{const name=C(b.d),rd=R[k]*fit,a=k*2.4,q=from?from>0?330:30:26*Math.sqrt(k),f1=Math.max(14,rd*.42);
+    let f2=Math.max(11.5,Math.min(15,rd*.3));const l=wrap(name,rd*1.65,'600 '+f2+'px');while(f2>10&&Math.max(...l.map(w=>tw(w,'600 '+f2+'px')))>rd*1.84)f2-=.5;if(l.length>3)l.splice(3,9,'…');
     return {b,r:rd,x:195+q*Math.cos(a),y:BH/2+q*Math.sin(a),c:ramp((pg*n+k)/Lv.length),f1,f2,l,y0:-(f1+l.length*f2*1.04)/2+f1*.86}});
   G.innerHTML=`<svg viewBox="0 0 ${WD} ${BH}" aria-hidden="true">${N.map(n=>`<g><circle r="${n.r.toFixed(1)}"/>${n.b.x?`<circle r="${(n.r-3.5).toFixed(1)}" fill="none" stroke-width="1.6"/>`:''}<g text-anchor="middle"><text font-weight="800" font-size="${n.f1.toFixed(1)}" y="${n.y0.toFixed(1)}">${eur(n.b.f.p)}</text>${n.l.map((q,j)=>`<text font-weight="600" font-size="${n.f2}" y="${(n.y0+n.f2*1.02+j*n.f2*1.04).toFixed(1)}">${safe(q)}</text>`).join('')}</g></g>`).join('')}</svg>`;
   G.querySelectorAll('svg>g').forEach((e,i)=>N[i].e=e);skin();let k=0;
