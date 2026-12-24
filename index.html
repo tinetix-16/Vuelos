@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buscador de vuelos</title>
-<meta name="app-version" content="v0.7 · 2026-12-24 20:20">
+<meta name="app-version" content="v0.8 · 2026-12-24 20:20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -54,12 +54,12 @@ a{color:inherit}
 .chk{display:flex;align-items:center;gap:7px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer;white-space:nowrap}.bar .chk{font-size:14px;gap:6px}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;flex:none}
 #radar{position:relative;width:100%;touch-action:pan-y;-webkit-user-select:none;user-select:none}#radar canvas{display:block;width:100%;height:100%}
-.lb{--h:transparent;text-shadow:0 0 2px var(--h),0 0 3px var(--h),0 0 4px var(--h),0 0 5px var(--h);position:absolute;left:0;top:0;border:0;background:none;padding:0;font-size:12px;line-height:13px;font-weight:600;white-space:nowrap;text-align:center;color:#fff;transition:opacity .25s,transform .35s}
-.lb.x:not(.on)::before{content:"";position:absolute;inset:-1px;border:1.5px solid currentColor;border-radius:7px;opacity:.75}
-.lb b{display:block;font-size:15px;line-height:16px;font-weight:800}.lb.k{color:#1B1B1F}.lb.off{opacity:0;pointer-events:none}.live .lb{transition:opacity .2s}
-.lb.on{z-index:2;text-shadow:none;background:#1B1B1F;color:#fff;border-radius:7px;box-shadow:0 0 0 2px #FFC928}.lb.on b{color:#FFC928}
-.zoom{display:grid;grid-template-columns:46px 1fr 46px;gap:10px;align-items:center;padding:6px 16px 10px;text-align:center;font-size:14px}.zoom b{font-size:15px}
-.zoom>button{height:46px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);font-size:24px;font-weight:700;line-height:1;padding:0}.zoom>button:disabled{opacity:.3}.zoom .link{min-height:0;font-size:14px}
+.lb{position:absolute;left:0;top:0;border:0;background:none;padding:0;font-size:13px;line-height:14px;font-weight:600;white-space:nowrap;text-align:center;color:var(--mut);transition:opacity .25s,transform .35s}
+.lb b{display:block;font-size:17px;line-height:18px;font-weight:800;color:var(--ink)}.lb.off{opacity:0;pointer-events:none}.live .lb{transition:opacity .2s}
+.lb.x:not(.on)::before{content:"";position:absolute;inset:2px 1px;border:1.5px solid currentColor;border-radius:8px;opacity:.6}
+.lb.on{z-index:2;background:#FFC928;color:#1B1B1F;border-radius:8px}.lb.on b{color:inherit}
+.zoom{display:grid;grid-template-columns:48px 1fr 48px;gap:8px;align-items:center;padding:2px 16px 8px;text-align:center}.zoom b{display:block;font-size:23px;line-height:1.15;font-weight:800}.zoom span{font-size:14px;color:var(--mut)}
+.zoom>button{height:46px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);font-size:24px;font-weight:700;line-height:1;padding:0}.zoom>button:disabled{opacity:.25}.zoom .link{min-height:0;font-size:14px;color:var(--ink)}
 .spot.mini{padding:0;gap:0;font-size:12px;line-height:13px}.spot.mini b{width:100%;text-align:center;font-size:13px;line-height:15px;padding:2px 0 1px;border-radius:4px;box-shadow:0 0 0 1px rgba(27,27,31,.22)}
 .dest{width:100%;display:grid;grid-template-columns:54px 1fr auto;gap:8px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:9px 16px}
 .dest.on{background:var(--y3)}.dest>b{font-size:20px;font-weight:800}
@@ -80,7 +80,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 </div></div>
 <div class="bar row"><div class="seg"><button id="s-map">Círculos</button><button id="s-list">Lista</button></div>
 <label class="chk"><input type="checkbox" id="direct">Directos</label><label class="chk"><input type="checkbox" id="exact">Mis fechas</label></div>
-<label class="range"><span>Hasta</span><input type="range" id="max" min="30" max="1500" step="10"><output id="maxt"></output></label>
+<label class="range" id="maxl"><span>Hasta</span><input type="range" id="max" min="30" max="1500" step="10"><output id="maxt"></output></label>
 <div id="res"></div>
 <div class="pick row" id="pick"></div>
 </section>
@@ -221,7 +221,8 @@ function form(){
   const set=(id,t)=>$(id).querySelector('b').textContent=t;
   set('f-o',C(S.o));set('f-d',S.d?C(S.d):'Cualquier destino');set('f-f',span(S.dep,S.ret));set('f-m',S.flex?'± '+S.flex+(S.flex===1?' día':' días'):'Fechas exactas');
   $('direct').checked=S.direct;$('exact').checked=S.exact;$('max').value=S.max||CEIL;maxText();
-  $('s-map').setAttribute('aria-pressed',S.view==='map');$('s-list').setAttribute('aria-pressed',S.view==='list');
+  $('s-map').setAttribute('aria-pressed',S.view==='map');$('maxl').hidden=S.view==='map'; // en los círculos, el precio se acota con el zoom
+  $('s-list').setAttribute('aria-pressed',S.view==='list');
 }
 const maxText=()=>$('maxt').textContent=S.max?eur(S.max):'Sin límite';
 let turnNo=0,raw=[],stale='';
@@ -238,9 +239,9 @@ async function explore(){
 const esc=n=>n?n+(n===1?' escala':' escalas'):'Directo';
 const info=b=>esc(b.f.stops.length)+(b.f.min?', '+dur(b.f.min):'');
 function results(live){
-  const all=list.filter(b=>!S.max||b.f.p<=S.max);if(all.length)view(all);const L=S.view==='map'&&all.length?all.filter(inZoom):all;
+  const all=list.filter(b=>S.view==='map'||!S.max||b.f.p<=S.max);if(all.length)view(all);const L=S.view==='map'&&all.length?all.filter(inZoom):all;
   if(!live&&!L.some(b=>b.d===sel))sel=L[0]?.d||'';
-  if(!all.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${['Prueba otras fechas o más margen',S.max&&'sube el precio máximo',S.direct&&'quita «Directos»',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
+  if(!all.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${['Prueba otras fechas o más margen',S.max&&S.view!=='map'&&'sube el precio máximo',S.direct&&'quita «Directos»',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
   else if(S.view==='list')$('res').innerHTML=L.map(b=>`<button class="dest ${b.d===sel?'on':''}" data-d="${b.d}"><b>${b.d}</b><span><span style="font-weight:600">${C(b.d)}</span><br><span class="mut">${span(b.dep,b.ret)}. ${info(b)}</span></span><b>${eur(b.f.p)}</b></button>`).join('');
   else radar(L,all,live);
   if(live)return;
@@ -248,71 +249,68 @@ function results(live){
   $('pick').hidden=!b;
   if(b)$('pick').innerHTML=`<div><h2>${C(b.d)}, ${eur(b.f.p)}</h2><p class="mut">${b.x?'':'Otras fechas: '}${span(b.dep,b.ret)}<br>${info(b)}</p></div><button class="btn" data-fly="${b.d}">Ver vuelos</button>`;
 }
-/* ---------- Círculos de precio: en el centro lo que cuesta menos y, hacia fuera, cada vez más caro ----------
-   La distancia al centro es el precio exacto. El ángulo no significa nada: se usa para repartir los destinos sin que se pisen.
+/* ---------- Círculos de precio: puntos de luz. En el centro lo que cuesta menos y, hacia fuera, cada vez más caro ----------
+   La distancia al centro es el precio. El ángulo no significa nada: reparte los destinos. Solo unos pocos llevan nombre; el resto son puntos que se tocan.
    Z=0: todos. Z>0: se abren las anillas y quedan los de menos precio. Z<0: entran las anillas caras y se van las del centro */
 let Z=0,P={},raf=0,noClick=0,fly=1,flyRaf=0,Vw={lo:20,hi:900,a:20,b:900},turn={};
 const RD=document.createElement('div'),CV=document.createElement('canvas'),RL=document.createElement('div'),ZB=document.createElement('div'),EL={},G=CV.getContext('2d');
 RD.id='radar';ZB.className='zoom';RD.append(CV,RL);
-ZB.innerHTML='<button id="z-" aria-label="Alejar: precios más altos">−</button><p role="status"></p><button id="z+" aria-label="Acercar: precios más bajos">+</button>';
-const CORE=.23,EDGE=.87; // el más económico empieza en CORE y el más caro acaba en EDGE (fracción del radio)
+ZB.innerHTML='<button id="z-" aria-label="Alejar: precios más altos">−</button><div role="status"></div><button id="z+" aria-label="Acercar: precios más bajos">+</button>';
+const CORE=.24,EDGE=.9;
 function view(all){const ps=all.map(b=>b.f.p).sort((x,y)=>x-y),n=ps.length,a=ps[0],b=Math.max(ps[n-1],a*1.5);
-  const near=Math.max(ps[Math.min(7,n-1)],a*1.35),far=Math.min(ps[Math.max(0,n-10)],b/1.25);
+  const near=Math.max(ps[Math.min(23,Math.floor(n*.35))],a*1.35),far=Math.min(ps[Math.floor(n*.66)],b/1.25);
   Vw={a,b,lo:Z<0?a**(1+Z)*far**-Z:a,hi:Z>0?b**(1-Z)*Math.min(near,b)**Z:b}}
-const rP=p=>CORE+(EDGE-CORE)*Math.log(p/Vw.lo)/Math.log(Vw.hi/Vw.lo),pR=r=>Vw.lo*(Vw.hi/Vw.lo)**((r-CORE)/(EDGE-CORE));
+const rP=p=>CORE+(EDGE-CORE)*Math.log(p/Vw.lo)/Math.log(Vw.hi/Vw.lo);
 const inZoom=b=>b.f.p>=Vw.lo-.01&&b.f.p<=Vw.hi+.01;
 const night=()=>getComputedStyle(document.documentElement).colorScheme.includes('dark');
-const RAMP={n:[[255,204,50],[255,193,34],[226,160,30],[98,72,28],[60,48,28],[38,34,27],[29,27,25]],d:[[255,193,20],[255,208,74],[255,221,122],[255,232,164],[255,241,203],[255,248,230]]};
-const tone=(p,dk)=>{const c=dk?RAMP.n:RAMP.d,x=Math.min(.999,Math.max(0,Math.log(p/Vw.a)/Math.log(Vw.b/Vw.a)))*(c.length-1),i=Math.floor(x),f=x-i;return c[i].map((v,k)=>Math.round(v+(c[i+1][k]-v)*f))};
-const lum=c=>{const [a,b,d]=c.map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*a+.7152*b+.0722*d};
-const dark=c=>1.05/(lum(c)+.05)>(lum(c)+.05)/.0605; // ¿se lee mejor en blanco que en negro?
-const band=(p,rs)=>{const lo=rs.filter(o=>o.p<p).at(-1)?.p??pR(.05),hi=rs.find(o=>o.p>=p)?.p??pR(1);return Math.sqrt(lo*hi)};
 const PLN=new Path2D('M0-46C5-46 7-38 7-30V-12L44 12V22L7 10 5 32 16 41V48L0 43-16 48V41L-5 32-7 10-44 22V12L-7-12V-30C-7-38-5-46 0-46Z');
+const FT='Overpass,system-ui,sans-serif',GOLD=2.39996;
 let last=null;
 function layout(L,W,H,R,cx,cy,rs){
-  const used=[{x:cx-20,y:cy-20,w:40,h:40},...rs.map(o=>({x:cx-23,y:cy+o.r-8,w:46,h:16}))],dots=[];
-  const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h,rank=Object.fromEntries(list.map((b,i)=>[b.d,i]));P={};
-  const wide=(t,f)=>{G.font=f;return G.measureText(t).width},F=',Overpass,system-ui,sans-serif'.slice(1);
-  const order=[...L].sort((a,b)=>(b.d===sel)-(a.d===sel)||(b.x||0)-(a.x||0)||a.f.p-b.f.p),rest=[];
-  let shown=0;const top=L.length>90?32:99; // con muchos destinos, menos nombres y más puntos
-  for(const n of order){const me=n.d===sel;if(!me&&shown>=top){rest.push([n,rP(n.f.p)*R,(rank[n.d]*2.39996)%(2*Math.PI)]);continue}const q=rP(n.f.p)*R,t0=(rank[n.d]*2.39996)%(2*Math.PI),e=me?6:0;
-    const w=Math.ceil(Math.max(wide(C(n.d),'600 12px '+F),wide(eur(n.f.p),'800 15px '+F)))+4+2*e,h=29+e,tries=[turn[n.d]??0,0];
-    for(let i=1;i<=(me?36:16);i++)tries.push(i*.087,-i*.087);
-    let ok=null;for(const o of tries){const x=cx+q*Math.sin(t0+o),y=cy-q*Math.cos(t0+o),b={x:x-w/2-1,y:y-h/2,w:w+2,h};
-      if([[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].some(([i,j])=>Math.hypot(i-cx,j-cy)>R-1)||used.some(u=>hit(u,b)))continue;ok={x,y,b,o};break}
-    if(ok){shown++;turn[n.d]=ok.o;used.push(ok.b);P[n.d]={d:n.d,x:ok.x,y:ok.y,w,h,lab:true}}else rest.push([n,q,t0])}
-  for(const [n,q,t0] of rest){const s=5.5;let b=null;for(const dr of [0,4,-4,8,-8,12,-12,16,-16,21,26])if(!b)for(let i=0;i<=40&&!b;i++)for(const o of i?[i*.078,-i*.078]:[turn[n.d]??0]){const x=cx+(q+dr)*Math.sin(t0+o),y=cy-(q+dr)*Math.cos(t0+o),k={x:x-s,y:y-s,w:2*s,h:2*s};if(!used.some(u=>hit(u,k))&&!dots.some(u=>hit(u,k))){b={x,y,k,o};break}}
-    b||={x:cx+q*Math.sin(t0),y:cy-q*Math.cos(t0),k:{x:0,y:0,w:0,h:0}};dots.push(b.k);P[n.d]={d:n.d,x:b.x,y:b.y}}
+  const used=[{x:cx-25,y:cy-25,w:50,h:50},...rs.map(o=>({x:cx-28,y:cy+o.r-10,w:56,h:20}))],dots=[],rank=Object.fromEntries(list.map((b,i)=>[b.d,i]));P={};
+  const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h,wide=(t,f)=>{G.font=f+' '+FT;return G.measureText(t).width};
+  // Con nombre: el elegido y, de cada anilla, los de tus fechas y los de mejor precio
+  const few=L.length<=26,edge=[0,...rs.map(o=>o.p),1e9],want=L.filter(b=>b.d===sel);
+  for(let i=0;i<edge.length-1;i++)want.push(...L.filter(b=>b.f.p>=edge[i]&&b.f.p<edge[i+1]).sort((a,b)=>(b.x||0)-(a.x||0)||a.f.p-b.f.p).slice(0,few?99:3));
+  let n=0;for(const b of new Set(want)){const me=b.d===sel;if(!few&&n>=14&&!me)break;
+    const q=rP(b.f.p)*R,t0=rank[b.d]*GOLD,w=Math.ceil(Math.max(wide(C(b.d),'600 13px'),wide(eur(b.f.p),'800 17px')))+14,h=40,tries=[turn[b.d]??0];
+    for(let j=1;j<=36;j++)tries.push(j*.087,-j*.087);
+    for(const o of tries){const x=cx+q*Math.sin(t0+o),y=cy-q*Math.cos(t0+o),k={x:x-w/2,y:y-h/2,w,h};
+      if([[k.x,k.y],[k.x+w,k.y],[k.x,k.y+h],[k.x+w,k.y+h]].some(([i,j])=>Math.hypot(i-cx,j-cy)>R+3)||k.x<1||k.x+w>W-1||used.some(u=>hit(u,k)))continue;
+      turn[b.d]=o;used.push(k);P[b.d]={d:b.d,x,y,w,h,lab:true};n++;break}}
+  for(const b of L){if(P[b.d])continue;const q=rP(b.f.p)*R,t0=rank[b.d]*GOLD;let ok=null;
+    for(const dr of [0,5,-5,10,-10,15,-15])if(!ok)for(let j=0;j<=90;j++){const o=j?j*GOLD:turn['·'+b.d]??0,x=cx+(q+dr)*Math.sin(t0+o),y=cy-(q+dr)*Math.cos(t0+o),k={x:x-6.5,y:y-6.5,w:13,h:13};
+      if(used.some(u=>hit(u,k))||dots.some(u=>hit(u,k)))continue;ok={x,y,k};turn['·'+b.d]=o;break}
+    ok||={x:cx+q*Math.sin(t0),y:cy-q*Math.cos(t0),k:{x:0,y:0,w:0,h:0}};dots.push(ok.k);P[b.d]={d:b.d,x:ok.x,y:ok.y}}
 }
+const blend=(a,b,t)=>'rgb('+a.map((v,k)=>Math.round(v+(b[k]-v)*t))+')';
 function paint(){
-  const {L,W,H,R,cx,cy,rs,dk}=last,dpr=Math.min(devicePixelRatio||1,3),css=c=>`rgb(${c})`;
+  const {L,W,H,R,cx,cy,rs,dk}=last,dpr=Math.min(devicePixelRatio||1,3),disc=(x,y,r,c)=>{G.fillStyle=c;G.beginPath();G.arc(x,y,r,0,7);G.fill()};
   if(CV.width!==Math.round(W*dpr)||CV.height!==Math.round(H*dpr)){CV.width=Math.round(W*dpr);CV.height=Math.round(H*dpr)}
-  G.setTransform(dpr,0,0,dpr,0,0);G.clearRect(0,0,W,H);
-  const cut=[...rs.map(o=>({r:o.r,p:o.p})),{r:R,p:pR(1)}].reverse(); // cada banda, con el color de su precio medio
-  for(let i=0;i<cut.length;i++){const low=cut[i+1]?.p??pR(.05),c=tone(Math.sqrt(cut[i].p*low),dk),g=G.createRadialGradient(cx,cy,(cut[i+1]?.r??0),cx,cy,cut[i].r);
-    g.addColorStop(0,css(c.map(v=>Math.min(255,Math.round(v*(dk?1.07:1))))));g.addColorStop(1,css(c.map(v=>Math.round(v*(dk?.93:.985)))));
-    G.fillStyle=g;G.beginPath();G.arc(cx,cy,cut[i].r,0,7);G.fill()}
-  G.lineWidth=1;for(const o of rs){G.strokeStyle=dk?'rgba(255,226,150,.34)':'rgba(120,80,0,.28)';G.beginPath();G.arc(cx,cy,o.r,0,7);G.stroke()}
-  const ink=(p,at)=>dk&&dark(tone(at||band(p,rs),dk))?'#FFFFFF':'#1B1B1F',s=P[sel];
-  if(s&&fly<1){G.strokeStyle=dk?'#FFF3CC':'#1B1B1F';G.lineWidth=1.5;G.setLineDash([3,4]);G.beginPath();G.moveTo(cx,cy);G.lineTo(cx+(s.x-cx)*fly,cy+(s.y-cy)*fly);G.stroke();G.setLineDash([])}
-  for(const n of L){const q=P[n.d];if(q.lab)continue;G.fillStyle=ink(n.f.p);G.globalAlpha=.9;G.beginPath();G.arc(q.x,q.y,3.6,0,7);G.fill();G.globalAlpha=1}
-  G.font='700 12px Overpass,system-ui,sans-serif';G.textAlign='center';G.textBaseline='middle';
-  for(const o of rs){const c=tone(o.p,dk);G.fillStyle=css(c);const w=G.measureText(o.t).width+10;G.beginPath();G.roundRect(cx-w/2,cy+o.r-8,w,16,8);G.fill();G.strokeStyle=dk?'rgba(255,226,150,.5)':'rgba(120,80,0,.4)';G.lineWidth=1;G.stroke();G.fillStyle=ink(o.p,o.p);G.fillText(o.t,cx,cy+o.r+1)}
-  G.fillStyle='#1B1B1F';G.beginPath();G.arc(cx,cy,19,0,7);G.fill();G.fillStyle='#FFC928';G.font='800 13px Overpass,system-ui,sans-serif';G.fillText(S.o,cx,cy+1);
-  if(s&&fly<1){const x=cx+(s.x-cx)*fly,y=cy+(s.y-cy)*fly;G.save();G.translate(x,y);G.rotate(Math.atan2(s.y-cy,s.x-cx)+Math.PI/2);G.scale(.24,.24);G.strokeStyle='#FFC928';G.lineWidth=18;G.stroke(PLN);G.fillStyle='#1B1B1F';G.fill(PLN);G.restore()}
+  G.setTransform(dpr,0,0,dpr,0,0);G.clearRect(0,0,W,H);disc(cx,cy,R,dk?'#222226':'#F6F6F8');
+  G.lineWidth=1;G.strokeStyle=dk?'#4A4A52':'#CFCFD6';for(const o of rs){G.beginPath();G.arc(cx,cy,o.r,0,7);G.stroke()}
+  const s=P[sel],top=Math.min(900,Vw.b);
+  if(s&&fly<1){G.strokeStyle=dk?'#FFC928':'#1B1B1F';G.lineWidth=1.5;G.setLineDash([3,4]);G.beginPath();G.moveTo(cx,cy);G.lineTo(cx+(s.x-cx)*fly,cy+(s.y-cy)*fly);G.stroke();G.setLineDash([])}
+  for(const n of L){const q=P[n.d];if(q.lab)continue;const e=Math.min(1,Math.max(0,Math.log(n.f.p/Vw.a)/Math.log(Math.max(top,Vw.a*2)/Vw.a))),r=5-1.6*e;
+    disc(q.x,q.y,r,dk?blend([255,201,40],[112,104,84],e):blend([240,170,0],[180,178,172],e));
+    if(n.x){G.strokeStyle=dk?'#FFFFFF':'#1B1B1F';G.lineWidth=1.3;G.beginPath();G.arc(q.x,q.y,r+1.8,0,7);G.stroke()}}
+  G.textAlign='center';G.textBaseline='middle';G.font='700 12.5px '+FT;
+  for(const o of rs){const w=G.measureText(o.t).width+12;G.fillStyle=dk?'#18181B':'#FFFFFF';G.beginPath();G.roundRect(cx-w/2,cy+o.r-9,w,18,9);G.fill();G.fillStyle=dk?'#B4B4BD':'#4A4A52';G.fillText(o.t,cx,cy+o.r+1)}
+  disc(cx,cy,21,'#FFC928');G.fillStyle='#1B1B1F';G.font='800 14px '+FT;G.fillText(S.o,cx,cy+1);
+  if(s&&fly<1){G.save();G.translate(cx+(s.x-cx)*fly,cy+(s.y-cy)*fly);G.rotate(Math.atan2(s.y-cy,s.x-cx)+Math.PI/2);G.scale(.24,.24);G.strokeStyle=dk?'#222226':'#F6F6F8';G.lineWidth=18;G.stroke(PLN);G.fillStyle=dk?'#FFC928':'#1B1B1F';G.fill(PLN);G.restore()}
 }
-function labels(){const {L,dk,rs}=last,on=new Set();
+function labels(){const {L}=last,on=new Set();
   for(const n of L){const q=P[n.d];if(!q.lab)continue;on.add(n.d);let e=EL[n.d];if(!e){e=EL[n.d]=document.createElement('button');e.dataset.d=n.d;e.append(document.createElement('b'),document.createElement('span'));RL.append(e)}
-    e.className='lb'+(n.x?' x':'')+(n.d===sel?' on':dk&&dark(tone(band(n.f.p,rs),dk))?'':' k');e.tabIndex=0;e.setAttribute('aria-pressed',n.d===sel);
-    e.style.setProperty('--h',`rgb(${tone(band(n.f.p,rs),dk)})`);e.firstChild.textContent=eur(n.f.p);e.lastChild.textContent=C(n.d);e.style.width=q.w+'px';e.style.height=q.h+'px';e.style.transform=`translate(${(q.x-q.w/2).toFixed(1)}px,${(q.y-q.h/2).toFixed(1)}px)`}
+    e.className='lb'+(n.x?' x':'')+(n.d===sel?' on':'');e.tabIndex=0;e.setAttribute('aria-pressed',n.d===sel);
+    e.firstChild.textContent=eur(n.f.p);e.lastChild.textContent=C(n.d);e.style.width=q.w+'px';e.style.height=q.h+'px';e.style.transform=`translate(${(q.x-q.w/2).toFixed(1)}px,${(q.y-q.h/2).toFixed(1)}px)`}
   for(const d in EL)if(!on.has(d)){EL[d].classList.add('off');EL[d].tabIndex=-1}}
 function radar(L,all,live){
-  if(!RD.isConnected)$('res').replaceChildren(RD,ZB);RD.className=live?'live':'';
+  if(!RD.isConnected)$('res').replaceChildren(ZB,RD);RD.className=live?'live':'';
   const W=Math.min($('app').clientWidth,520),R=W/2-4,H=2*R+8,cx=W/2,cy=H/2;RD.style.height=H+'px';
-  const rs=[];for(const p of [50,100,200,400,800,1600,25,75,150,300,600,1200,30,40,60,125,250,500,1000]){const q=rP(p)*R;if(q>46&&q<R-14&&rs.every(o=>Math.abs(o.r-q)>=23))rs.push({r:q,p,t:eur(p)})}rs.sort((a,b)=>a.r-b.r);
+  const rs=[];for(const p of [50,100,200,400,800,75,150,300,600,1200,25,35,40,60,125,250,500,1000,1600]){const q=rP(p)*R;if(q>50&&q<R-12&&rs.every(o=>Math.abs(o.r-q)>=26))rs.push({r:q,p,t:eur(p)})}rs.sort((a,b)=>a.r-b.r);
   layout(L,W,H,R,cx,cy,rs);last={L,W,H,R,cx,cy,rs,dk:night()};paint();labels();
-  const c=L.length+(L.length===1?' destino':' destinos'),back=`<br>${c}. <button class="link" id="z0">Ver todos</button>`;
-  ZB.querySelector('p').innerHTML=Z>0?`<b>Hasta ${eur(Math.round(Vw.hi))}</b>${back}`:Z<0?`<b>Desde ${eur(Math.round(Vw.lo))}</b>${back}`:`<b>${c}</b><br>${stale||(L.some(b=>!b.x)?L.filter(b=>b.x).length+' en tus fechas, con borde':'Más al centro, mejor precio')}`;
+  const k=L.filter(b=>b.x).length,c=L.length+(L.length===1?' destino':' destinos'),mine=!Z&&k&&k<L.length?`, ${k} en tus fechas`:'';
+  ZB.children[1].innerHTML=`<b>${Z>0?'Hasta '+eur(Math.round(Vw.hi)):Z<0?'Desde '+eur(Math.round(Vw.lo)):'Todos los precios'}</b><span>${Z?c+'. <button class="link" id="z0">Ver todos</button>':stale||c+mine}</span>`;
   ZB.firstChild.disabled=Z<=-1;ZB.lastChild.disabled=Z>=1;
 }
 const calm=matchMedia('(prefers-reduced-motion:reduce)');

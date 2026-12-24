@@ -2,7 +2,7 @@
 
 Buscador de vuelos personal: origen, fechas y destino opcional, con los destinos en círculos por rango de precio.
 
-**Estado: v0.7.** Los precios son reales, vistos por usuarios de Aviasales en los últimos días. Las búsquedas y los avisos se guardan solo en el navegador; los avisos todavía no llegan al móvil.
+**Estado: v0.8.** Los precios son reales, vistos por usuarios de Aviasales en los últimos días. Las búsquedas y los avisos se guardan solo en el navegador; los avisos todavía no llegan al móvil.
 
 - `index.html`: la app entera, sin compilación.
 - `ciudades.js`: ciudades y zonas horarias, de OpenTravelData y GeoNames (CC BY 4.0).
