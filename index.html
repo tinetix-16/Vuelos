@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buscador de vuelos</title>
+<meta name="app-version" content="v0.3 · 2026-12-24 17:55">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#FFC928">
 <meta name="apple-mobile-web-app-title" content="Vuelos">
 <meta name="description" content="Buscador de vuelos en español. Se eligen origen, fechas y margen, con o sin destino, y los precios salen en círculos amarillos según las horas de viaje, o en una lista. Incluye vuelos por destino con barras de escalas y avisos de precio. Usa precios de ejemplo.">
@@ -102,7 +108,9 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 <div class="top"><h1>Mi cuenta</h1></div>
 <div class="pad"><h2>Todavía sin sesión</h2>
 <p>De momento, tus búsquedas y avisos se guardan solo en este navegador. Más adelante podrás entrar con Google y verlos en cualquier móvil.</p>
-<button class="btn" id="wipe">Borrar mis búsquedas y avisos</button><p class="mut" id="wiped" role="status"></p></div>
+<button class="btn" id="wipe">Borrar mis búsquedas y avisos</button><p class="mut" id="wiped" role="status"></p>
+<h2>Versión <span id="ver"></span></h2><p>La app se actualiza sola cuando hay una versión nueva.</p>
+<button class="btn y" id="chk">Buscar actualización</button><p class="mut" id="chkt" role="status"></p></div>
 </section>
 </main>
 
@@ -128,6 +136,15 @@ dialog::backdrop{background:rgba(27,27,31,.55)}
 <h3 style="margin-top:10px">Margen de días</h3><div class="seg" id="flex"></div>
 <button class="btn y w" data-close>Ver vuelos</button></div></dialog>
 
+<style>
+#upd{position:fixed;inset:0;z-index:99;background:var(--y);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;transition:opacity .5s}
+#upd.out{opacity:0;pointer-events:none}#upd svg{width:min(62vw,250px);height:auto}
+#upd .g{transform-box:fill-box;transform-origin:center;fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+#upd .g1{animation:giro 12s linear infinite}#upd .g2{animation:giro 6s linear infinite reverse}@keyframes giro{to{transform:rotate(360deg)}}
+#upd b{font-size:22px;font-weight:800}#upd p{min-height:23px}
+#upd .p{width:200px;height:6px;border-radius:3px;background:#E0A800;overflow:hidden}#upd .p i{display:block;height:100%;width:0;background:var(--ink)}
+#upd.run .p i{width:100%;transition:width 10s linear}
+</style>
 <script>
 {
 /* ---------- Aeropuertos: código, ciudad, país, lat, lon, zona horaria ---------- */
@@ -378,16 +395,48 @@ $('flex').onclick=e=>{const b=e.target.closest('[data-n]');if(b){S.flex=+b.datas
 $('dd').onclose=()=>{save();explore();if(S.d)openFlights(S.d)};
 for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()};
 
+/* ---------- Actualización automática: compara la versión publicada con la abierta ---------- */
+const VER=document.querySelector('meta[name=app-version]')?.content||'',num=v=>v.split(' ')[0];
+const ss={get:k=>{try{return sessionStorage.getItem('vuelos-'+k)}catch{return null}},set:(k,v)=>{try{sessionStorage.setItem('vuelos-'+k,v)}catch{}},del:k=>{try{sessionStorage.removeItem('vuelos-'+k)}catch{}}};
+const newer=(a,b)=>{const k=v=>{const m=/^v(\d+)\.(\d+)\D*(.*)/.exec(v);return m?[+m[1],+m[2],m[3]]:[0,0,'']},x=k(a),y=k(b);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false};
+const gear=(cx,cy,ro,ri,n,ph,h)=>{const s=2*Math.PI/n,p=[];for(let i=0;i<n;i++)for(const [r,o] of [[ri,-.32],[ro,-.18],[ro,.18],[ri,.32]]){const a=ph+(i+o)*s;p.push((cx+r*Math.cos(a)).toFixed(2)+' '+(cy+r*Math.sin(a)).toFixed(2))}return `M${p.join('L')}ZM${cx+h} ${cy}a${h} ${h} 0 1 1 ${-2*h} 0a${h} ${h} 0 1 1 ${2*h} 0Z`};
+const PLANE='M0-46C5-46 7-38 7-30V-12L44 12V22L7 10 5 32 16 41V48L0 43-16 48V41L-5 32-7 10-44 22V12L-7-12V-30C-7-38-5-46 0-46Z';
+function updScreen(txt){$('upd')?.remove();const el=document.createElement('div');el.id='upd';el.setAttribute('role','status');
+  el.innerHTML=`<svg viewBox="-50 -37 103.6 74" aria-hidden="true"><path class="g g1" d="${gear(-14,0,34,28,12,0,20)}"/><path class="g g2" d="${gear(33.6,0,18,12,6,Math.PI/6,5)}"/><path transform="translate(-14 0) rotate(45) scale(.3)" fill="#1B1B1F" d="${PLANE}"/></svg><b>Actualizando</b><div class="p"><i></i></div><p></p><p>${txt}</p>`;
+  document.body.append(el);return el}
+let updating=false;
+async function update(v){if(updating)return;updating=true;ss.set('tried',v);ss.set('done',num(VER));if(V)ss.set('v',JSON.stringify(V));
+  const el=updScreen(num(VER)+' a '+num(v)),say=t=>el.querySelector('p').textContent=t;say('Descargando…');void el.offsetWidth;el.classList.add('run');
+  setTimeout(()=>say('Aplicando los cambios…'),4000);setTimeout(()=>say('Casi listo…'),8000);
+  const wait=new Promise(r=>setTimeout(r,10000));
+  try{const r=await navigator.serviceWorker?.getRegistration();await Promise.race([r?.update(),wait])}catch{}
+  await wait;location.replace(location.pathname+'?v='+encodeURIComponent(num(v))+location.hash)}
+const busy=()=>document.querySelector('dialog[open]')||/^(text|search|number|date)$/.test(document.activeElement?.type||'');
+async function check(hand){
+  if(updating||!VER||!location.protocol.startsWith('http')||navigator.onLine===false)return 'off';
+  try{const r=await fetch(location.pathname+'?comprobar='+Date.now(),{cache:'no-store'});if(!r.ok)return 'off';
+    const v=/<meta name="app-version" content="([^"]+)"/.exec(await r.text())?.[1];if(!v)return 'off';if(!newer(v,VER))return 'ok';
+    if(!hand&&ss.get('tried')===v)return 'ok';
+    if(!hand&&busy()){setTimeout(check,30000);return 'ok'}
+    update(v);return 'new'}catch{return 'off'}}
+$('ver').textContent=num(VER);
+$('chk').onclick=async()=>{$('chkt').textContent='Comprobando…';const r=await check(true);$('chkt').textContent=r==='ok'?'Ya tienes la última versión.':r==='off'?'No se ha podido comprobar. Revisa la conexión y vuelve a probar.':''};
+if(new URLSearchParams(location.search).has('v'))history.replaceState(null,'',location.pathname+location.hash);
+{const from=ss.get('done');if(from){ss.del('done');if(num(VER)!==from){const el=updScreen('Ya tienes la '+num(VER));el.querySelector('b').textContent='Listo';el.querySelector('.p i').style.width='100%';setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),600)},1200)}}
+ try{V=JSON.parse(ss.get('v'))}catch{}ss.del('v')}
+setTimeout(check,4000);setInterval(check,300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
 /* ---------- Navegación ---------- */
 function go(v){if(v==='vuelos'&&!V)v='explorar';
   for(const x of ['explorar','vuelos','avisos','cuenta'])$('v-'+x).hidden=x!==v;
   for(const b of document.querySelectorAll('nav button'))b.dataset.go===(v==='vuelos'?'explorar':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  ({explorar:explore,vuelos,avisos})[v]?.();if(v==='cuenta')$('wiped').textContent='';
+  ({explorar:explore,vuelos,avisos})[v]?.();if(v==='cuenta')$('wiped').textContent=$('chkt').textContent='';
   if(location.hash!=='#'+v)location.hash=v;scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-go]');if(b){if(b.dataset.go==='explorar'&&S.d){S.d='';save()}go(b.dataset.go)}};
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if($('v-'+v)?.hidden)go(v)});
 let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;if(!$('v-explorar').hidden)results()}});
-go(['avisos','cuenta'].includes(location.hash.slice(1))?location.hash.slice(1):'explorar');
+go((V?['vuelos','avisos','cuenta']:['avisos','cuenta']).includes(location.hash.slice(1))?location.hash.slice(1):'explorar');
 }
 </script>
 </body>

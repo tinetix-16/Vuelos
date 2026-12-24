@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Buscador de vuelos",
+  "short_name": "Vuelos",
+  "description": "Precios de vuelos en círculos según las horas de viaje",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFC928",
+  "theme_color": "#FFC928",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
