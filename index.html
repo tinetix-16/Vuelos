@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Buscador de vuelos</title>
-<meta name="app-version" content="v0.6 · 2026-12-24 20:15">
+<meta name="app-version" content="v0.7 · 2026-12-24 20:20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -39,7 +39,7 @@ a{color:inherit}
 </head>
 <body>
 <div id="app">
-<p class="demo">Precios vistos estos días en Aviasales</p>
+<p class="demo">Precios reales de Aviasales y Google Flights</p>
 <main>
 
 <style>
@@ -92,7 +92,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 .days b{font-weight:700}.days i{width:100%;background:var(--bar);border-radius:3px 3px 0 0}.days [aria-pressed=true] i{background:var(--y)}.days [aria-pressed=true] span{font-weight:800}
 .fl{padding:11px 16px;border-top:1px solid var(--line);display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .fl .row{align-items:baseline}.fl h3{font-size:17px;color:var(--ink)}.fl strong{font-size:23px;line-height:26px;font-weight:800;color:var(--ink);white-space:nowrap}
-.track{display:flex;gap:4px;height:10px;margin-top:4px}.track i{background:var(--ink)}
+.track{display:flex;gap:4px;height:10px;margin-top:4px}.track.big{gap:2px;height:16px}.track .e{background:var(--y)}.btn:disabled{opacity:.6}
+details summary{padding:12px 16px;font-weight:700;cursor:pointer;border-top:1px solid var(--line)}.track i{background:var(--ink)}
 .track i:first-child{border-radius:4px 0 0 4px}.track i:last-child{border-radius:0 4px 4px 0}.track i:only-child{border-radius:4px}
 .go{display:flex;gap:18px}.go a{display:inline-flex;align-items:center;min-height:40px;font-weight:700;font-size:15px;color:var(--ink)}
 .foot{position:sticky;bottom:62px;background:var(--bg);border-top:2px solid var(--ink);padding:10px 16px}
@@ -343,6 +344,25 @@ const card=(f,long,when)=>`<article class="fl"><div class="row"><h3>${when||[...
 ${f.legs.map((l,i)=>`<div class="track" style="width:${l.min?Math.max(18,100*l.min/long):100}%">${'<i style="flex:1"></i>'.repeat(l.esc+1)}</div><div class="row"><span>${f.legs.length>1?(i?'Vuelta ':'Ida '):''}${hm(l.t1)}${l.t2!=null?' a '+hm(l.t2):''}${l.plus?(l.plus>0?' +':' ')+l.plus:''}</span><span>${esc(l.esc)}${l.min?', '+dur(l.min):''}</span></div>`).join('')}
 <div class="mut">${[when&&[...new Set(f.legs.map(l=>airline(l.air)))].join(' y '),f.apart&&'Dos billetes por separado',f.web&&'En '+f.web,f.v&&'Visto el '+day(f.v)].filter(Boolean).join('. ')}</div>
 <div class="go">${f.links.filter(l=>/^\/[^\/]/.test(l[1])).map(l=>`<a href="https://www.aviasales.com${l[1].replace(/"/g,'%22')}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}</div></article>`;
+/* Google Flights: precios de ahora para unas fechas exactas. Solo al pulsar, porque las búsquedas gratuitas son limitadas */
+const METRO=Object.fromEntries(Object.entries(AEROPUERTOS).flatMap(([c,l])=>l.split(',').map(a=>[a,c])));
+const gq=(o,d,dep,ret)=>({o,d,oa:AEROPUERTOS[o]||o,da:AEROPUERTOS[d]||d,ida:dep,vuelta:ret,directo:S.direct?1:0});
+const safe=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function gcard(f,long){const a=f.tramos[0],z=f.tramos.at(-1),plus=gap(a.t1.slice(0,10),z.t2.slice(0,10));
+  return `<article class="fl"><div class="row"><h3>${safe([...new Set(f.tramos.map(t=>t.air))].join(' y '))}</h3><strong>${eur(f.p)}</strong></div>
+<div class="track big" style="width:${Math.max(18,100*f.min/long)}%">${f.tramos.map((t,i)=>`<i style="flex:${t.min}"></i>`+(f.escalas[i]?`<i class="e" style="flex:${f.escalas[i].min}"></i>`:'')).join('')}</div>
+<div class="row"><span>${a.t1.slice(11)} a ${z.t2.slice(11)}${plus?' '+(plus>0?'+':'')+plus:''}</span><span>${esc(f.escalas.length)}, ${dur(f.min)}</span></div>${f.escalas.length?`<div class="mut">${f.escalas.map(e=>'Escala en '+safe(C(METRO[e.id]||e.id)===e.id?e.n:C(METRO[e.id]||e.id))+', '+dur(e.min)).join('. ')}</div>`:''}</article>`}
+function trend(h,n){const s=h.map(x=>x[1]),mn=Math.min(...s,n?n[0]:1e9),mx=Math.max(...s,n?n[1]:0),y=v=>8+74*(1-(v-mn)/(mx-mn||1)),dd=t=>{const d=new Date(t*1000);return d.getDate()+' '+MES[d.getMonth()]};
+  return `<svg viewBox="0 0 350 106" style="display:block;width:100%;height:auto" role="img" aria-label="Precio de los últimos ${h.length} días: de ${eur(s[0])} a ${eur(s.at(-1))}">${n?`<rect x="0" y="${y(n[1])}" width="350" height="${Math.max(2,y(n[0])-y(n[1]))}" rx="4" fill="var(--y)" opacity=".22"/>`:''}<path d="M${h.map((x,i)=>(4+i*340/(h.length-1)).toFixed(1)+' '+y(x[1]).toFixed(1)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="344" cy="${y(s.at(-1))}" r="5" fill="var(--ink)"/><text x="0" y="102" font-size="13" fill="var(--mut)">${dd(h[0][0])}</text><text x="350" y="102" font-size="13" fill="var(--mut)" text-anchor="end">Hoy</text></svg>`}
+function gflights(o,d,dep,ret,url){
+  const el=$('gf'),q=gq(o,d,dep,ret),m=MEM['/google?'+new URLSearchParams(q)];if(!el)return;
+  const show=r=>{const F=[...r.vuelos].sort((a,b)=>S.sort==='p'?a.p-b.p:a.min-b.min),long=Math.max(...F.map(f=>f.min)),lv={low:'Está más bajo de lo normal.',typical:'Es un precio normal.',high:'Está más alto de lo normal.'}[r.nivel];
+    el.innerHTML=`<div class="pad" style="padding-bottom:12px;gap:8px"><h2>Ahora en Google Flights</h2>${F.length?`${lv||r.normal?`<p>${lv||''}${r.normal?` Lo habitual es entre ${eur(r.normal[0])} y ${eur(r.normal[1])}.`:''}</p>`:''}${r.historia.length>2?trend(r.historia,r.normal):''}<p class="mut">Mirado a las ${new Date(r.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}. ${ret?'El precio incluye la vuelta; el horario es el de la ida.':'Solo ida.'}</p>`:'<p>No hay vuelos para estas fechas.</p>'}<a class="btn" href="${url}" target="_blank" rel="noopener">Abrir en Google Flights</a></div>
+${F.slice(0,5).map(f=>gcard(f,long)).join('')}${F.length>5?`<details><summary>Ver ${F.length-5} más</summary>${F.slice(5).map(f=>gcard(f,long)).join('')}</details>`:''}<h2 style="padding:18px 16px 10px;border-top:2px solid var(--ink)">Vistos estos días</h2>`};
+  if(m&&Date.now()-m.t<HALF)return show(m.r);
+  el.innerHTML=`<div class="pad" style="padding-block:4px 14px;gap:8px"><button class="btn w" id="gfb">Ver precios de ahora</button><p class="mut" id="gft" role="status">Los busca en Google Flights para tus fechas: ${span(dep,ret)}.</p></div>`;
+  $('gfb').onclick=async()=>{const b=$('gfb'),t=$('gft');b.disabled=true;b.textContent='Buscando…';t.textContent='Puede tardar unos segundos.';
+    try{const x=await ask('/google',q);if(el.isConnected)show(x)}catch(e){if(!el.isConnected)return;b.disabled=false;b.textContent='Volver a intentarlo';t.textContent=/^[A-ZÁÉÍÓÚ].*[a-z]$/.test(e.message)&&!/fetch|signal|Load/i.test(e.message)?e.message+'.':'No se ha podido conectar.'}}}
 let routeNo=0;
 async function vuelos(){
   const o=S.o,d=V.d,n=++routeNo,ret=x=>V.len>=0?add(x,V.len):'',me=()=>n===routeNo&&!$('v-vuelos').hidden;
@@ -361,12 +381,11 @@ async function vuelos(){
   const has=S.alerts.some(a=>a.o===o&&a.d===d&&a.dep===V.dep&&a.ret===ret(V.dep));
   const url='https://www.google.com/travel/flights?hl=es&curr=EUR&q='+encodeURIComponent(`Flights from ${o} to ${d} on ${V.dep}`+(V.len>=0?` through ${ret(V.dep)}`:' one way'));
   $('v-vuelos').innerHTML=head+`<div class="days">${days.map(x=>`<button data-day="${x.x}" aria-pressed="${x.x===V.dep}" aria-label="${day(x.x)}, ${x.p?eur(x.p):'sin precio visto'}"><b>${x.p||'–'}</b><i style="height:${x.p?Math.round(10+36*(x.p-lo)/(hi-lo||1)):3}px"></i><span>${day(x.x)}</span></button>`).join('')}</div>
-<div class="bar row" style="padding-bottom:10px"><div class="seg"><button data-sort="p" aria-pressed="${S.sort==='p'}">Mejor precio</button><button data-sort="t" aria-pressed="${S.sort==='t'}">Más corto</button></div></div>
-${F.map(f=>card(f,long)).join('')||`<div class="empty" style="padding:28px 24px"><h2>Nadie ha visto precios para estas fechas</h2><p>Prueba otro día${S.direct?', quita «Directos»':''} o míralo en Google Flights.</p></div>`}
-<div class="pad"><a class="btn" style="background:var(--bg);color:var(--ink);border:2px solid var(--ink)" href="${url}" target="_blank" rel="noopener">Comparar en Google Flights</a></div>
+<div class="bar row" style="padding-bottom:10px"><div class="seg"><button data-sort="p" aria-pressed="${S.sort==='p'}">Mejor precio</button><button data-sort="t" aria-pressed="${S.sort==='t'}">Más corto</button></div></div><section id="gf"></section>
+${F.map(f=>card(f,long)).join('')||`<div class="empty" style="padding:28px 24px"><h2>Nadie ha visto precios para estas fechas</h2><p>Pulsa «Ver precios de ahora»${S.direct?', quita «Directos»':''} o prueba otro día.</p></div>`}
 ${M.length?`<h2 style="padding:8px 16px 10px">Otras fechas</h2>${M.map(f=>card(f,long,span(f.legs[0].day,f.legs[1].day))).join('')}`:''}
 <div class="foot"><button class="btn y w" id="mk">${has?'Ver mi aviso':'Avisarme si cambia el precio'}</button></div>`;
-  back();$('mk').onclick=()=>{mkAlert(d,V.dep,ret(V.dep),F.length?Math.min(...F.map(f=>f.p)):0);go('avisos')};
+  back();gflights(o,d,V.dep,ret(V.dep),url);$('mk').onclick=()=>{mkAlert(d,V.dep,ret(V.dep),F.length?Math.min(...F.map(f=>f.p)):0);go('avisos')};
 }
 $('v-vuelos').addEventListener('click',e=>{const a=e.target.closest('[data-day]'),b=e.target.closest('[data-sort]');if(!a&&!b)return;if(a)V.dep=a.dataset.day;if(b){S.sort=b.dataset.sort;save()}const y=scrollY;vuelos().then(()=>scrollTo(0,y))});
 

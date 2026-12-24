@@ -58,11 +58,32 @@ async function ruta({ o, d, ida, vuelta, directo }, env) {
   return r;
 }
 
+// Google Flights (SerpApi): precios de ahora. Cada búsqueda gasta del cupo gratuito, así que se guarda 6 horas y hay un tope diario.
+const TOPE = 12;
+async function google({ ida, vuelta, directo, oa, da }, env) {
+  const k = [oa, da, ida, vuelta, directo ? 1 : 0].join('|'), ya = Date.now();
+  const g = await env.DB.prepare('SELECT t, r FROM busquedas WHERE k = ?').bind(k).first();
+  if (g && ya - g.t < 6 * 36e5) return { ...JSON.parse(g.r), t: g.t };
+  const uso = await env.DB.prepare('INSERT INTO uso (dia, n) VALUES (?, 1) ON CONFLICT (dia) DO UPDATE SET n = n + 1 RETURNING n').bind(hoy()).first();
+  if (uso.n > TOPE) throw { propio: 'Hoy ya se han hecho las ' + TOPE + ' búsquedas permitidas en Google Flights. Mañana habrá más' };
+  const u = new URL('https://serpapi.com/search.json');
+  for (const [a, b] of Object.entries({ engine: 'google_flights', departure_id: oa, arrival_id: da, outbound_date: ida, return_date: vuelta, type: vuelta ? 1 : 2, stops: directo ? 1 : 0, sort_by: 2, currency: 'EUR', hl: 'es', gl: 'es', api_key: env.SERPAPI_KEY.trim() })) if (b !== '') u.searchParams.set(a, b);
+  const r = await fetch(u), j = await r.json().catch(() => null), vacio = /any results/i.test(j?.error || '');
+  if (!j || (j.error && !vacio) || (!r.ok && !vacio)) throw { propio: /run out|searches/i.test(j?.error || '') ? 'Se han acabado las búsquedas gratuitas de este mes en Google Flights' : r.status === 401 ? 'SerpApi no acepta la clave' : 'Google Flights no responde bien', detalle: String(j?.error || r.status).replace(/[0-9a-f]{32,}/gi, '***').slice(0, 160) };
+  const vuelos = [...(j.best_flights || []), ...(j.other_flights || [])].filter(f => f.price).sort((a, b) => a.price - b.price).slice(0, 15).map(f => ({
+    p: f.price, min: f.total_duration, tramos: f.flights.map(s => ({ air: s.airline, de: s.departure_airport.id, a: s.arrival_airport.id, t1: s.departure_airport.time, t2: s.arrival_airport.time, min: s.duration })),
+    escalas: (f.layovers || []).map(e => ({ id: e.id, n: e.name, min: e.duration })) }));
+  const i = j.price_insights || {}, out = { vuelos, nivel: i.price_level || '', normal: i.typical_price_range || null, historia: (i.price_history || []).slice(-60) };
+  await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO busquedas (k, t, r) VALUES (?, ?, ?)').bind(k, ya, JSON.stringify(out)), env.DB.prepare('DELETE FROM busquedas WHERE t < ?').bind(ya - 7 * DIA)]);
+  return { ...out, t: ya };
+}
+
 function leer(u) {
-  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1' };
+  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
   if (!iata(q.o)) return { error: 'Falta el origen (o), por ejemplo o=BCN' };
   if (!fecha(q.ida)) return { error: 'Falta la fecha de ida (ida), por ejemplo ida=2027-03-12' };
   if (q.vuelta && (!fecha(q.vuelta) || q.vuelta < q.ida)) return { error: 'La fecha de vuelta no es válida' };
+  if (![q.oa, q.da].every(x => !x || /^[A-Z]{3}(,[A-Z]{3}){0,5}$/.test(x))) return { error: 'Los aeropuertos no son válidos' };
   if (!Number.isInteger(q.margen) || q.margen < 0 || q.margen > 7) return { error: 'El margen va de 0 a 7 días' };
   return q;
 }
@@ -75,7 +96,7 @@ export default {
     if (origen && !WEBS.includes(origen)) return out({ error: 'Web no permitida' }, 403);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cab });
     if (req.method !== 'GET') return out({ error: 'Solo lectura' }, 405);
-    if (!['/', '/explorar', '/ruta'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
+    if (!['/', '/explorar', '/ruta', '/google'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
     if (!env.TRAVELPAYOUTS_TOKEN) return out({ error: 'Falta guardar la clave TRAVELPAYOUTS_TOKEN en Cloudflare' }, 500);
     try {
       if (u.pathname === '/') { // comprobación: abre esta dirección en el navegador
@@ -86,8 +107,10 @@ export default {
       if (q.error) return out(q, 400);
       if (u.pathname === '/explorar') return out(await explorar(q, env));
       if (!iata(q.d) || q.d === q.o) return out({ error: 'Falta el destino (d), por ejemplo d=ROM' }, 400);
+      if (u.pathname === '/google') return env.SERPAPI_KEY && env.DB ? out(await google(q, env)) : out({ error: 'Falta configurar Google Flights' }, 500);
       return out(await ruta(q, env));
     } catch (e) {
+      if (e?.propio) return out({ error: e.propio, detalle: e.detalle || null }, 503);
       const s = e?.estado;
       return out({ error: s === 401 || s === 403 ? 'Aviasales no acepta la clave' : s === 429 ? 'Demasiadas consultas seguidas' : 'Aviasales no responde bien', estado: s || null, detalle: e?.detalle || null }, 502);
     }

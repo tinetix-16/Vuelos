@@ -2,5 +2,12 @@
   "name": "vuelos",
   "main": "worker/vuelos.js",
   "compatibility_date": "2025-01-01",
-  "workers_dev": true
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vuelos",
+      "database_id": "1a41682a-1b19-42ef-ac95-62a381a61209"
+    }
+  ]
 }
