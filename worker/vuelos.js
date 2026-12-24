@@ -30,15 +30,15 @@ async function varias(env, lista) {
   return { filas: rs.map(r => (r.value || []).map(limpio)), fallos: mal.length };
 }
 
-// Todos los destinos: primero las fechas pedidas (x: 1) y, donde no hay precio, el mejor viaje de ese mismo mes (x: 0)
-async function explorar({ o, ida, vuelta, margen, directo }, env) {
+// Todos los destinos. Con entero, lo mejor del mes sin mirar los días. Si no, primero las fechas pedidas (x: 1) y, donde no hay precio, el mejor viaje de ese mismo mes (x: 0)
+async function explorar({ o, ida, vuelta, margen, directo, entero }, env) {
   const base = { origin: o, unique: true, direct: directo, sorting: 'price', limit: 1000, one_way: !vuelta }, lista = [];
-  for (let i = -margen; i <= margen; i++) if (mas(ida, i) >= hoy()) lista.push(['prices_for_dates', { ...base, departure_at: mas(ida, i), return_at: vuelta && mas(vuelta, i) }]);
+  if (!entero) for (let i = -margen; i <= margen; i++) if (mas(ida, i) >= hoy()) lista.push(['prices_for_dates', { ...base, departure_at: mas(ida, i), return_at: vuelta && mas(vuelta, i) }]);
   const exactas = lista.length;
   lista.push(['prices_for_dates', { ...base, departure_at: mes(ida), return_at: vuelta && mes(vuelta) }]);
   const { filas, fallos } = await varias(env, lista), mejor = {};
   filas.forEach((f, i) => { for (const v of f) {
-    v.x = i < exactas ? 1 : 0; delete v.link;
+    v.x = entero || i < exactas ? 1 : 0; delete v.link;
     const m = mejor[v.d]; if (v.d !== o && (!m || (v.x === m.x && v.p < m.p))) mejor[v.d] = v;
   } });
   return { vuelos: Object.values(mejor).sort((a, b) => a.p - b.p), fallos };
@@ -79,7 +79,7 @@ async function google({ ida, vuelta, directo, oa, da }, env) {
 }
 
 function leer(u) {
-  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
+  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', entero: g('mes') === '1', oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
   if (!iata(q.o)) return { error: 'Falta el origen (o), por ejemplo o=BCN' };
   if (!fecha(q.ida)) return { error: 'Falta la fecha de ida (ida), por ejemplo ida=2027-03-12' };
   if (q.vuelta && (!fecha(q.vuelta) || q.vuelta < q.ida)) return { error: 'La fecha de vuelta no es válida' };
