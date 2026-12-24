@@ -44,13 +44,27 @@ async function explorar({ o, ida, vuelta, margen, directo, entero }, env) {
   return { vuelos: Object.values(mejor).sort((a, b) => a.p - b.p), fallos };
 }
 
+// Un mes entero con los días que se quiere estar en destino: pregunta por cada día de salida (parte 1: del 1 al 15; parte 2: el resto) y se queda con el mejor viaje de cada destino que cumple los días
+const sigue = m => { const d = new Date(Date.parse(m + '-01')); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); };
+const dias = v => Math.round((Date.parse(v.ret.slice(0, 10)) - Date.parse(v.dep.slice(0, 10))) / DIA);
+async function estancia({ o, ida, min, max, pag, directo }, env) {
+  const m = mes(ida), base = { origin: o, one_way: false, direct: directo, sorting: 'price', limit: 1000 }, mejor = {}, lista = [];
+  for (const r of pag === 1 ? [m, sigue(m)] : []) lista.push(['prices_for_dates', { ...base, departure_at: m, return_at: r, unique: false }]);
+  for (let f = pag === 1 ? m + '-01' : m + '-16'; mes(f) === m && (pag !== 1 || f <= m + '-15'); f = mas(f, 1)) if (f >= hoy())
+    for (const r of new Set([mes(mas(f, min)), mes(mas(f, max))])) lista.push(['prices_for_dates', { ...base, departure_at: f, return_at: r, unique: true }]);
+  if (!lista.length) return { vuelos: [], fallos: 0 };
+  const { filas, fallos } = await varias(env, lista);
+  for (const f of filas) for (const v of f) { const n = dias(v); if (v.d !== o && n >= min && n <= max && !(mejor[v.d]?.p <= v.p)) { delete v.link; v.x = 1; mejor[v.d] = v; } }
+  return { vistos: filas.reduce((s, f) => s + f.length, 0), destinos: Object.keys(mejor).length, vuelos: Object.values(mejor).sort((a, b) => a.p - b.p), fallos };
+}
+
 // Un destino: lo mejor de cada día para la ida y para la vuelta, y los viajes de ida y vuelta vistos ese mes
-async function ruta({ o, d, ida, vuelta, directo }, env) {
-  const meses = f => [...new Set([mas(f, -3), mas(f, 3)].map(mes))].filter(m => m >= mes(hoy())), lista = [], tipo = [];
+async function ruta({ o, d, ida, vuelta, directo, entero }, env) {
+  const meses = f => (entero ? f === ida ? [mes(f)] : [mes(ida), sigue(mes(ida))] : [...new Set([mas(f, -3), mas(f, 3)].map(mes))]).filter(m => m >= mes(hoy())), lista = [], tipo = [];
   for (const m of meses(ida)) { lista.push(['grouped_prices', { origin: o, destination: d, departure_at: m, group_by: 'departure_at', direct: directo }]); tipo.push('ida'); }
   if (vuelta) {
     for (const m of meses(vuelta)) { lista.push(['grouped_prices', { origin: d, destination: o, departure_at: m, group_by: 'departure_at', direct: directo }]); tipo.push('vuelta'); }
-    lista.push(['prices_for_dates', { origin: o, destination: d, departure_at: mes(ida), return_at: mes(vuelta), one_way: false, direct: directo, sorting: 'price', limit: 100 }]); tipo.push('juntos');
+    for (const m of entero ? [mes(ida), sigue(mes(ida))] : [mes(vuelta)]) { lista.push(['prices_for_dates', { origin: o, destination: d, departure_at: mes(ida), return_at: m, one_way: false, direct: directo, sorting: 'price', limit: entero ? 400 : 100 }]); tipo.push('juntos'); }
   }
   if (!lista.length) return { ida: [], vuelta: [], juntos: [], fallos: 0 };
   const { filas, fallos } = await varias(env, lista), r = { ida: [], vuelta: [], juntos: [], fallos };
@@ -79,12 +93,13 @@ async function google({ ida, vuelta, directo, oa, da }, env) {
 }
 
 function leer(u) {
-  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', entero: g('mes') === '1', oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
+  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', entero: g('mes') === '1', min: Number(g('min') || 0), max: Number(g('max') || 0), pag: Number(g('pag') || 1), oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
   if (!iata(q.o)) return { error: 'Falta el origen (o), por ejemplo o=BCN' };
   if (!fecha(q.ida)) return { error: 'Falta la fecha de ida (ida), por ejemplo ida=2027-03-12' };
   if (q.vuelta && (!fecha(q.vuelta) || q.vuelta < q.ida)) return { error: 'La fecha de vuelta no es válida' };
   if (![q.oa, q.da].every(x => !x || /^[A-Z]{3}(,[A-Z]{3}){0,5}$/.test(x))) return { error: 'Los aeropuertos no son válidos' };
   if (!Number.isInteger(q.margen) || q.margen < 0 || q.margen > 7) return { error: 'El margen va de 0 a 7 días' };
+  if (![q.min, q.max, q.pag].every(n => Number.isInteger(n) && n >= 0 && n <= 40)) return { error: 'Los días en destino no son válidos' };
   return q;
 }
 
@@ -105,7 +120,7 @@ export default {
       }
       const q = leer(u);
       if (q.error) return out(q, 400);
-      if (u.pathname === '/explorar') return out(await explorar(q, env));
+      if (u.pathname === '/explorar') return out(await (q.entero && q.vuelta && q.max ? estancia : explorar)(q, env));
       if (!iata(q.d) || q.d === q.o) return out({ error: 'Falta el destino (d), por ejemplo d=ROM' }, 400);
       if (u.pathname === '/google') return env.SERPAPI_KEY && env.DB ? out(await google(q, env)) : out({ error: 'Falta configurar Google Flights' }, 500);
       return out(await ruta(q, env));
