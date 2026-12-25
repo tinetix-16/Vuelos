@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.17 · 2026-12-25 03:45">
+<meta name="app-version" content="v0.18 · 2026-12-25 04:10">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -340,7 +340,7 @@ function bub(from){cancelAnimationFrame(raf);const n=per(),L=Lv.slice(pg*n,(pg+1
     return {b,r:rd,x:195+q*Math.cos(a),y:BH/2+q*Math.sin(a),t:encaja(eur(b.f.p),C(b.d),(b.x&&!libre()?rd-4:rd)-(MK[notaB(b)]?4:0),MK[notaB(b)]?-.2:0)}});
   G.innerHTML=`<svg viewBox="0 0 ${WD} ${BH}" aria-hidden="true">${N.map(n=>`<g><circle r="${n.r.toFixed(1)}"/>${n.b.x&&!libre()?`<circle class="ring" fill="none" stroke-width="1.6"/>`:''}<g class="mk"><rect rx="4.500" stroke="#fff" stroke-width="1.4"/><text text-anchor="middle" font-weight="800"/></g><g class="tx" text-anchor="middle"><text font-weight="800" font-size="${n.t.f1.toFixed(1)}" y="${n.t.y1.toFixed(1)}">${eur(n.b.f.p)}</text>${n.t.l.map((q,j)=>`<text font-weight="600" font-size="${n.t.f2.toFixed(1)}" y="${n.t.ys[j].toFixed(1)}">${safe(q)}</text>`).join('')}</g></g>`).join('')}</svg>`;
   G.querySelectorAll('svg>g').forEach((e,i)=>N[i].e=e);skin();let k=0;
-  const run=()=>{for(let i=0;i<2;i++)step(Math.max(.012,.05*(1-k/110)));put();if(++k<120)raf=requestAnimationFrame(run)};
+  const run=()=>{for(let i=0;i<2;i++)step(Math.max(.012,.05*(1-k/110)));put();if(++k<120)raf=requestAnimationFrame(run);else flota()};
   if(calm.matches){for(let i=0;i<400;i++)step(.03);put()}else raf=requestAnimationFrame(run);
   const np=pages(),k1=L.filter(b=>b.x).length;title(L,stale||(np>1?(k1&&!libre()?'':'Grupo ')+`${pg+1} de ${np}`:Lv.length+(Lv.length===1?' destino':' destinos'))+(k1&&k1<Lv.length&&!libre()?'. Con borde, tus fechas':''),!pg,pg>=np-1,'‹›',['Precios más bajos','Precios más altos'])}
 function step(g){for(const n of N)if(!n.hold){n.x+=(195-n.x)*g*.8;n.y+=(BH/2-n.y)*g*.7}
@@ -354,11 +354,17 @@ function skin(){for(const n of N){const me=n.b.d===sel,g=me?1.12:1,e=n.e.childre
     o.setAttribute('stroke',af?'#8A8A94':'none');o.setAttribute('stroke-width',1.5);o.setAttribute('r',(n.r-(af?.8:0)).toFixed(1));
     if(an){an.setAttribute('stroke',k);an.setAttribute('r',(n.r-3.5).toFixed(1))}
     mk.setAttribute('display',MK[q]?'inline':'none');if(MK[q]){const [r0,t0]=mk.children,z=Math.max(9.5,Math.min(14,n.r*.24)),tt=pctB(n.b),wd=tw(tt,'800 '+z+'px')+z*.9,hh=z*1.45;t0.textContent=tt;t0.setAttribute('font-size',z);t0.setAttribute('y',z*.36);t0.setAttribute('fill','#fff');r0.setAttribute('x',-wd/2);r0.setAttribute('y',-hh/2);r0.setAttribute('width',wd);r0.setAttribute('height',hh);r0.setAttribute('fill',MK[q]);mk.setAttribute('transform',`translate(0 ${(n.r-hh/2+1).toFixed(1)})`)}x.setAttribute('fill',k);x.setAttribute('transform',`scale(${g})`)}}
-const settle=()=>{cancelAnimationFrame(raf);if(calm.matches){for(let i=0;i<150;i++)step(.02);return put()}let k=0;const run=()=>{step(.02);put();if(++k<70)raf=requestAnimationFrame(run)};run()};
+/* Las burbujas flotan: cada una se mece unos píxeles alrededor de su sitio y, si se rozan, se apartan. Se para si no se ve, con un panel abierto o si el móvil pide menos movimiento */
+function flota(){cancelAnimationFrame(raf);if(calm.matches||!N.length)return;for(const n of N){n.hx=n.x;n.hy=n.y;n.f??=[Math.random()*6.283,Math.random()*6.283,.55+Math.random()*.4,.45+Math.random()*.4]}
+  let t0=performance.now(),t=0,u=0;const paso=w=>{const dt=Math.min(50,w-t0);if(document.hidden||S.view!=='bub'||$('v-explorar').hidden||!G.isConnected){raf=0;return}
+    if(dt>=30){t0=w;if(!document.querySelector('dialog[open]')){t+=dt/1000;u=Math.min(1,u+dt/1500);const k=1-.94**(dt/16);for(const n of N){const [a,b,p,q]=n.f,A=u*(4+90/n.r);n.x+=(n.hx+A*Math.sin(t*p+a)-n.x)*k;n.y+=(n.hy+A*Math.sin(t*q+b)-n.y)*k}step(0);put()}}
+    raf=requestAnimationFrame(paso)};raf=requestAnimationFrame(paso)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!raf&&S.view==='bub'&&N.length&&G.isConnected)flota()});
+const settle=()=>{cancelAnimationFrame(raf);if(calm.matches){for(let i=0;i<150;i++)step(.02);return put()}let k=0;const run=()=>{step(.02);put();if(++k<70)raf=requestAnimationFrame(run);else flota()};run()};
 const flip=k=>{const q=Math.max(0,Math.min(pages()-1,pg+k));if(q===pg)return;pg=q;sel=Lv[pg*per()].d;bub(k);pickBar()};
 
 function visual(L){if(!VI.isConnected)$('res').replaceChildren(VI);Lv=L;pg=Math.min(pg,pages()-1);
-  const key=[pg,S.o,...L.map(b=>b.d+b.f.p+b.x)].join();if(drawn!==key){drawn=key;const w=G.clientWidth;BH=Math.round(Math.min(640,Math.max(300,(innerHeight-G.getBoundingClientRect().top-scrollY-document.querySelector('.abajo').offsetHeight-document.querySelector('nav').offsetHeight-4)*WD/w)));bub(0)}else skin()}
+  const key=[pg,S.o,...L.map(b=>b.d+b.f.p+b.x)].join();if(drawn!==key){drawn=key;const w=G.clientWidth;BH=Math.round(Math.min(640,Math.max(300,(innerHeight-G.getBoundingClientRect().top-scrollY-document.querySelector('.abajo').offsetHeight-document.querySelector('nav').offsetHeight-4)*WD/w)));bub(0)}else{skin();if(!raf)flota()}}
 {let pin=null,dr=null;const pt=(X,Y)=>{const b=G.getBoundingClientRect(),k=WD/b.width;return [(X-b.left)*k,(Y-b.top)*k]},gap2=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),at=(x,y)=>N.find(n=>Math.hypot(n.x-x,n.y-y)<n.r);
 ZB.children[0].onclick=()=>flip(-1);ZB.children[2].onclick=()=>flip(1);
 G.onclick=e=>{e.stopPropagation();if(Date.now()<noClick)return;const [x,y]=pt(e.clientX,e.clientY);const n=at(x,y);if(n){sel=n.b.d;skin();settle();pickBar()}};
@@ -392,7 +398,7 @@ $('quita').onclick=()=>{S.esc='';S.direct=false;S.maleta='';S.hor=S.hor.map((_,i
 $('df').onclose=aplica;
 $('act').onclick=e=>{const k=e.target.closest('[data-q]')?.dataset.q;if(!k)return;fir0=firma();if(k==='esc'){S.esc='';S.direct=false}else if(k==='mal')S.maleta='';else S.hor[+k[1]]=[...LIM(+k[1])];aplica()};
 $('max').oninput=e=>{const v=+e.target.value;S.max=v>=CEIL?0:v;maxText();if(raw.length)results()};$('max').onchange=save;
-$('vs').onclick=e=>{const b=e.target.closest('[data-vw]');if(!b||b.dataset.vw===S.view)return;cancelAnimationFrame(raf);S.view=b.dataset.vw;
+$('vs').onclick=e=>{const b=e.target.closest('[data-vw]');if(!b||b.dataset.vw===S.view)return;cancelAnimationFrame(raf);raf=0;S.view=b.dataset.vw;
   const i=list.findIndex(x=>x.d===sel);if(i>=0&&S.view==='bub')pg=Math.floor(i/(list.length<=24?list.length:20));save();form();if(raw.length)results()};
 
 /* ---------- Vuelos a un destino ---------- */
