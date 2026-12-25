@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.26 · 2026-12-25 08:30">
+<meta name="app-version" content="v0.27 · 2026-12-25 10:20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -111,12 +111,15 @@ details summary{padding:12px 16px;font-weight:700;cursor:pointer;border-top:1px 
 </style>
 <section id="v-avisos" hidden></section>
 <style>
+.vista{display:flex;background:#1B1B1F;border-radius:22px;padding:4px;flex:none}.vista button{width:48px;height:40px;border:0;border-radius:18px;padding:0;display:grid;place-items:center;background:none;color:#D8D8DE}.vista [aria-pressed=true]{background:var(--y);color:#1B1B1F}
+#mapa{position:relative;margin:8px 0 10px;overflow:hidden;background:#1D2B38}#mapa canvas{display:block;width:100%;height:100%;touch-action:none}#mapat{position:absolute;inset:45% 20px auto;text-align:center;color:#fff;pointer-events:none}.zz{position:absolute;right:12px;bottom:12px;display:grid;gap:8px}.zz button{width:44px;height:44px;padding:0;border-radius:50%;background:#2B2B31;color:#F2F2F4;border:1px solid #6A6A74;font-size:24px;font-weight:700;line-height:1}
+.fija{min-height:88px;grid-template-columns:1fr auto;align-items:center;gap:12px}.fija .btn{white-space:nowrap}
 .globos{position:relative}.globos canvas{display:block;width:100%;pointer-events:none}.gb{position:absolute;inset:0}.gb button{position:absolute;border:0;border-radius:50%;background:none;padding:0}
 .carta{margin:0 12px 12px;padding:14px 18px;border-radius:24px;background:var(--card);display:grid;gap:4px}.carta h2{font-size:18px}.carta .btn{border-radius:25px;padding-top:3px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.dos .btn{font-size:15px;min-height:46px;padding:3px 8px 0;border-radius:23px}.carta .btn.w{margin-top:8px}
 </style>
-<section id="v-paises" hidden><div class="top"><h1>Mis sitios</h1><p id="paisn"></p></div>
+<section id="v-paises" hidden><div class="top row"><div><h1>Mis sitios</h1><p id="paisn"></p></div><div class="vista" id="paisv" role="group" aria-label="Ver en"><button data-w="mapa" aria-label="Mapa"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="13" r="9.5"/><path d="M3.5 13h19M13 3.500c3.400 2.700 4.600 6 4.600 9.500s-1.200 6.800-4.600 9.500c-3.400-2.700-4.600-6-4.600-9.500s1.200-6.800 4.600-9.500z"/></svg></button><button data-w="bub" aria-label="Burbujas"><svg width="26" height="26" viewBox="0 0 26 26" fill="currentColor"><circle cx="9.500" cy="10" r="6.500"/><circle cx="19" cy="17.500" r="4.500"/><circle cx="19" cy="6" r="2.600"/><circle cx="9" cy="21" r="2.400"/></svg></button></div></div>
 <div class="seg" id="paist" style="margin:12px 12px 4px"><button data-t="e" style="flex:1">Ya he estado</button><button data-t="n" style="flex:1">No me interesa</button></div>
-<div class="globos" id="paisg"></div><div class="carta" id="paisc"></div></section>
+<div id="mapa" hidden><canvas role="img" aria-label="Mapa del mundo. También puedes añadir y quitar sitios desde la vista de burbujas"></canvas><p id="mapat" role="status"></p><div class="zz"><button data-z="1.700" aria-label="Acercar">+</button><button data-z=".588" aria-label="Alejar">−</button></div></div><div class="globos" id="paisg"></div><div class="carta" id="paisc"></div></section>
 <section id="v-cuenta" hidden>
 <div class="top"><h1>Mi cuenta</h1></div>
 <div class="pad"><h2>Todavía sin sesión</h2>
@@ -263,7 +266,7 @@ async function normales(){const k=S.o+(S.ret||S.fin?1:0);if(k===normK)return;NOR
 
 /* ---------- Estado ---------- */
 const KEY='vuelos1';let S;
-const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,esc:'',tesc:'',max:0,month:'',dias:'',maleta:'',fin:'',sal:5,hs:17,vue:0,hv:18,hor:[[0,24],[5,29],[0,24],[5,29]],view:'bub',sort:'p',exact:false,off:[],vis:{},movil:'',alerts:[]}};
+const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,esc:'',tesc:'',max:0,month:'',dias:'',maleta:'',fin:'',sal:5,hs:17,vue:0,hv:18,hor:[[0,24],[5,29],[0,24],[5,29]],view:'bub',sort:'p',exact:false,off:[],sitios:'mapa',vis:{},movil:'',alerts:[]}};
 const load=()=>{S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x)Object.assign(S,x);if(x?.direct&&x.esc==null)S.esc='0'}catch{}S.direct=S.esc==='0';for(const c of S.no||[])S.vis['c:'+c]='e';delete S.no; // antes solo se descartaban ciudades
   const old={CDG:'PAR',LHR:'LON',FCO:'ROM',MXP:'MIL',KEF:'REK',ARN:'STO',TFN:'TCI',NRT:'TYO',ICN:'SEL',PEK:'BJS',JFK:'NYC',YUL:'YMQ',GRU:'SAO',EZE:'BUE',DSS:'DKR'},cv=c=>old[c]||c; // antes se guardaban aeropuertos; ahora, ciudades
   if(S.view!=='list')S.view='bub';S.o=cv(S.o);S.d=cv(S.d);for(const a of S.alerts){a.o=cv(a.o);a.d=cv(a.d);a.h||=[]}
@@ -513,14 +516,19 @@ const deshaz=u=>{const {k,d}=ultimo;if(u==='n')S.vis[k]='n';else{const t=S.vis[k
 const barra=()=>{const {k,d,cc}=ultimo,n=k===cc?land(cc):C(d);return `<div><h2>${n} <span class="nota">${S.vis[k]==='n'?'No interesa':'Visitado'}</span></h2><p class="lk">${S.vis[k]==='n'?'':'<button class="link" data-u="n">No me interesa</button>'}${k===cc?`<button class="link" data-u="c">Solo ${C(d)}</button>`:cc?`<button class="link" data-u="p">Todo ${land(cc)}</button>`:''}</p></div><button class="btn y" data-u="x">Deshacer</button>`};
 let tipoP='e',selP='',GP=null;
 function paises(){const K=Object.keys(S.vis),E=K.filter(k=>S.vis[k]==='e'),nc=E.filter(k=>k.startsWith('c:')).length,np=E.length-nc,L=K.filter(k=>S.vis[k]===tipoP),ciu=k=>k.startsWith('c:')?k.slice(2):'',nom=k=>ciu(k)?C(ciu(k)):land(k);if(!L.includes(selP))selP='';
-  $('paisn').textContent=E.length?'Has estado en '+[nc&&nc+(nc===1?' ciudad':' ciudades'),np&&np+(np===1?' país':' países')].filter(Boolean).join(' y '):'Los que marques no saldrán en tus búsquedas';
+  $('paisn').textContent=E.length?'Has estado en '+[nc&&nc+(nc===1?' ciudad':' ciudades'),np&&np+(np===1?' país':' países')].filter(Boolean).join(' y '):'Marca dónde has estado';
   for(const b of $('paist').children)b.setAttribute('aria-pressed',b.dataset.t===tipoP);
+  const mapa=S.sitios!=='bub';for(const b of $('paisv').children)b.setAttribute('aria-pressed',(b.dataset.w==='mapa')===mapa);$('mapa').hidden=!mapa;$('paisg').hidden=mapa;$('paisc').classList.toggle('fija',mapa);
+  if(mapa){$('mapa').style.height=Math.max(240,innerHeight-$('mapa').getBoundingClientRect().top-scrollY-164)+'px';const k=MP.ult,v=S.vis[k];
+    $('paisc').innerHTML=k?`<div><h2>${nom(k)}</h2><p class="mut">${v==='e'?'Ya has estado.':v==='n'?'No te interesa.':'Vuelve a salir en tus búsquedas.'}${v?ciu(k)?' Solo esta ciudad.':' No saldrá en tus búsquedas.':''}</p></div><button class="btn y" data-p="u">Deshacer</button>`
+      :`<p class="mut">Toca los países ${tipoP==='e'?'donde ya has estado':'que no te interesan'} para quitarles el color.</p><button class="btn y" data-p="a">Añadir</button>`;MP.abre();return}
   GP??=globos($('paisg'),id=>{selP=selP===id?'':id;paises()});
   GP.pon(L.map(k=>{const z=ciu(k)?zoneOf(ciu(k)):PAIS[k]||'na',[,c,i]=CONT[z]||SIN;return {id:k,nombre:nom(k),solo:parte(nom(k)),mx:.42,r:(ciu(k)?.74:.8)+Math.min(.2,nom(k).length*.014),c:c==='#000000'?'#2F2F35':c,k:z==='oc'?'#fff':i}}),selP,L.length?Math.max(300,innerHeight-$('paisg').getBoundingClientRect().top-scrollY-190):130);
   $('paisc').innerHTML=selP?`<h2>${nom(selP)}</h2><p class="mut">${ciu(selP)?'Solo esta ciudad. ':'Todo el país. '}No sale en tus búsquedas.</p><div class="dos"><button class="btn" data-p="m">${tipoP==='e'?'No me interesa':'Ya he estado'}</button><button class="btn y" data-p="x">Volver a verlo</button></div>`
     :`<p class="mut">${L.length?'Toca uno para cambiarlo.':'Haz doble toque en una burbuja de Explorar para traer ese destino aquí, o añádelos tú.'}</p><button class="btn y w" data-p="a">Añadir sitios</button>`}
-$('paist').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tipoP=b.dataset.t;selP='';paises()}};
-$('paisc').onclick=e=>{const p=e.target.closest('[data-p]')?.dataset.p;if(!p)return;if(p==='a')return pickCity('p');if(p==='x')delete S.vis[selP];else S.vis[selP]=tipoP==='e'?'n':'e';selP='';sucio=true;save();paises()};
+$('paist').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tipoP=b.dataset.t;selP='';MP.ult='';paises()}};
+$('paisv').onclick=e=>{const b=e.target.closest('[data-w]');if(b){S.sitios=b.dataset.w;selP='';MP.ult='';save();paises()}};
+$('paisc').onclick=e=>{const p=e.target.closest('[data-p]')?.dataset.p;if(!p)return;if(p==='a')return pickCity('p');if(p==='u')return MP.deshaz();if(p==='x')delete S.vis[selP];else S.vis[selP]=tipoP==='e'?'n':'e';selP='';sucio=true;save();paises()};
 const firma=()=>S.direct+JSON.stringify(misH());
 function filtros(){const seg=(k,O,v)=>`<div class="seg">${Object.entries(O).sort((a,b)=>(a[0]!=='')-(b[0]!=='')).map(([x,t])=>`<button data-f="${k}" data-v="${x}" aria-pressed="${x===v}">${t}</button>`).join('')}</div>`,
     sl=i=>{const [a,b]=S.hor[i],n=HN()[i],[m,M]=LIM(i);return `<div class="hr"><div><span>${n}</span><b id="ht${i}">${horTxt(S.hor[i],i)}</b></div><div class="sl" style="${pista(a,b,i)}"><input type="range" min="${m}" max="${M}" value="${a}" data-h="${i}" data-l="0" aria-label="${n}, desde" ${a>m+12?'style="z-index:2"':''}><input type="range" min="${m}" max="${M}" value="${b}" data-h="${i}" data-l="1" aria-label="${n}, hasta"></div></div>`};
@@ -681,6 +689,63 @@ function avc(){const on=AV.ok&&activos();$('avc').innerHTML=on?`<p>Activados. Te
 const pintaAv=()=>{avn();avc()};
 if(AV.ok&&S.movil&&Notification.permission==='granted')apunta().then(x=>{AV.sub=x;pintaAv();return sincro()}).then(()=>{if(!$('v-avisos').hidden)avisos(true)}).catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&'aviso' in e.data){openA=e.data.aviso||openA;go('avisos')}});
+/* Mapa de «Mis sitios»: todos los países en color; los marcados se quedan sin él. Al marcar uno explota y al recuperarlo se hincha. Se mueve con un dedo y se acerca con dos */
+const MP=(()=>{const cv=$('mapa').querySelector('canvas'),G=cv.getContext('2d'),AN=4000,Y0=225,Y1=2215,MAR='#1D2B38',CORT={GB:'Reino Unido',US:'Estados Unidos',CD:'R. D. del Congo',CF:'Rep. Centroafricana',BA:'Bosnia',AE:'Emiratos Árabes'};
+  for(const c of ['VA','SM','MC','LI','AD'])PAIS[c]??='eu';PAIS.KP??='as';
+  let M=null,K={},w=0,h=0,k=0,ox=0,oy=0,raf=0,FX=[],vel=null,meta=null,antes,pre=null,rayas=null;const yo={ult:''};
+  const MINI=new Set(['VA','SM','MC','LI','AD']),bola=m=>m.w*k<9&&k>=(MINI.has(m.c)?1.2:.3),claro=c=>'rgb('+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*.5+127)).join()+')',kmin=()=>w/AN,kmax=6,chico=m=>m.w*k<13&&m.a*k*k<130,col=z=>z==='af'?'#0B0B0D':CONT[z][1],pide=()=>{if(!raf)raf=requestAnimationFrame(pinta)},ciuXY=c=>{const l=LL[c];if(!l)return null;const f=l[0]*Math.PI/180,x=((l[1]-11+540)%360-180)/360*AN+AN/2;return [x,1500-1.25*Math.log(Math.tan(Math.PI/4+.4*f))*AN/(2*Math.PI)]};
+  const carga=()=>pre||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='mapa.js?1';s.onload=ok;s.onerror=()=>{pre=null;s.remove();no()};document.head.append(s)}).then(()=>{M=MAPA.trim().split('\n').map(l=>{const [c,x,y,w,a,t]=l.split('|'),p=new Path2D(),V=[];for(const q of t.split(';')){let X=0,Y=0;q.split(' ').forEach((d,i)=>{const [a,b]=d.split(',').map(Number);X+=a;Y+=b;i?p.lineTo(X,Y):p.moveTo(X,Y);V.push([X,Y])});p.closePath()}return {c,x:+x,y:+y,w:+w,a:+a,p,V,z:PAIS[c]||'na',n:CORT[c]||land(c)}}).sort((a,b)=>b.a-a.a);K=Object.fromEntries(M.map(m=>[m.c,m]))});
+  const tope=()=>{k=Math.max(kmin(),Math.min(kmax,k));const W=AN*k,H=(Y1-Y0)*k;ox=W<=w?(w-W)/2:Math.min(0,Math.max(w-W,ox));oy=H<=h?(h-H)/2-Y0*k:Math.min(-Y0*k,Math.max(h-Y1*k,oy))};
+  const circ=(x,y,q)=>{G.beginPath();G.arc(x,y,Math.max(0,q),0,VTA)};
+  const patron=()=>{const c=document.createElement('canvas');c.width=c.height=12;const g=c.getContext('2d');g.strokeStyle='#5C6A78';g.lineWidth=2;for(const o of [-12,0,12]){g.beginPath();g.moveTo(o-2,14);g.lineTo(o+14,-2);g.stroke()}return G.createPattern(c,'repeat')};
+  function pinta(t){raf=0;if(!M||!cv.clientWidth||document.hidden)return;
+    if(meta){const p=Math.min(1,(t-meta.t)/260),kk=meta.k0*(meta.k1/meta.k0)**(1-(1-p)**3);ox=meta.x-(meta.x-ox)*kk/k;oy=meta.y-(meta.y-oy)*kk/k;k=kk;tope();if(p>=1)meta=null}
+    if(vel){ox+=vel.x;oy+=vel.y;vel.x*=.93;vel.y*=.93;tope();if(Math.hypot(vel.x,vel.y)<.3)vel=null}
+    const d=cv.width/w,mundo=()=>G.setTransform(d*k,0,0,d*k,d*ox,d*oy),casa=()=>G.setTransform(d,0,0,d,0,0),fx=new Map(FX.map(f=>[f.c,f]));casa();G.fillStyle=MAR;G.fillRect(0,0,w,h);mundo();G.lineJoin='round';rayas??=patron();rayas.setTransform(new DOMMatrix().scale(.6/k));
+    /* sin color: solo el contorno, a trazos; con rayas si es de la otra pestaña */
+    for(const m of M){const v=S.vis[m.c];if(!v&&!fx.has(m.c))continue;G.fillStyle='#263746';G.fill(m.p);if(v&&v!==tipoP){G.fillStyle=rayas;G.fill(m.p)}}
+    G.setLineDash([3/k,2.6/k]);G.strokeStyle='#8D9AA8';G.lineWidth=.9/k;for(const m of M)if(S.vis[m.c]||fx.has(m.c))G.stroke(m.p);G.setLineDash([]);
+    for(const m of M)if(!S.vis[m.c]&&!fx.has(m.c)){G.fillStyle=col(m.z);G.fill(m.p);G.strokeStyle=m.z==='af'?'#6B7785':MAR;G.lineWidth=.8/k;G.stroke(m.p)}
+    casa();const ch=(m,v)=>{const x=m.x*k+ox,y=m.y*k+oy;circ(x,y,k<.35?3:5);G.fillStyle=v?'#263746':col(m.z);G.fill();G.strokeStyle=v?'#A9B4BF':'#F2F2F4';G.lineWidth=1.1;G.stroke()};
+    for(const m of M)if(bola(m)&&!fx.has(m.c))ch(m,S.vis[m.c]);
+    for(const q in S.vis){if(!q.startsWith('c:')||fx.has(q))continue;const p=ciuXY(q.slice(2));if(p){circ(p[0]*k+ox,p[1]*k+oy,k<.35?4:6);G.fillStyle='#263746';G.fill();G.strokeStyle='#fff';G.lineWidth=1.6;G.stroke()}}
+    /* nombres: solo los que caben, sin pisarse */
+    const pu=[];G.textAlign='center';for(const m of [...M].sort((a,b)=>(b.c===yo.ult)-(a.c===yo.ult))){const x=m.x*k+ox,y=m.y*k+oy;if(x<0||x>w||y<0||y>h||fx.has(m.c))continue;const s=chico(m),f=Math.max(11,Math.min(17,m.w*k*.13));G.font=`700 ${f}px`+FT;const a=G.measureText(m.n).width;if(m.c!==yo.ult&&(s?k<1.1||(MINI.has(m.c)&&k<1.8):a>m.w*k*.94))continue;const yy=s?y+17:y+f*.35,b=[x-a/2-3,yy-f,x+a/2+3,yy+3];if(pu.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))continue;pu.push(b);
+      const v=S.vis[m.c],osc=!s&&!v&&m.z==='as';G.lineWidth=3;G.strokeStyle=osc?'rgba(255,201,40,.9)':v||s?MAR:m.z==='af'?'#0B0B0D':'rgba(0,0,0,.45)';G.strokeText(m.n,x,yy);G.fillStyle=osc?'#1B1B1F':v?'#C3CCD5':'#fff';G.fillText(m.n,x,yy)}
+    FX=FX.filter(f=>{const e=(t-f.t)/1000,x=f.x*k+ox,y=f.y*k+oy,m=f.m,c=f.col;if(e<0)return true;
+      if(f.on){ /* se hincha: crece desde su centro, se pasa un poco y tiembla */
+        const s=Math.max(.02,e<.5?infla(e/.5):1),j=e>.32?.07*Math.exp(-(e-.32)*4.5)*Math.sin((e-.32)*21):0;if(m){mundo();G.translate(f.x,f.y);G.scale(s*(1+j),s*(1-j));G.translate(-f.x,-f.y);if(m.w*k>=9){G.fillStyle=c;G.fill(m.p);G.strokeStyle=m.z==='af'?'#6B7785':'rgba(255,255,255,'+Math.max(0,.9-e).toFixed(2)+')';G.lineWidth=1.6/k/s;G.stroke(m.p);G.save();G.clip(m.p);const R=Math.max(m.w*.5,8/k),b=G.createRadialGradient(f.x-R*.4,f.y-R*.4,0,f.x-R*.4,f.y-R*.4,R*1.1);b.addColorStop(0,'rgba(255,255,255,.75)');b.addColorStop(1,'rgba(255,255,255,0)');G.globalAlpha=Math.max(0,1-e/.95);G.fillStyle=b;G.fillRect(f.x-R*3,f.y-R*3,R*6,R*6);G.restore();G.globalAlpha=1}casa()}
+        if(!m||m.w*k<26){const q=(m?13:15)*s*Math.max(0,1-Math.max(0,e-.55)/.4);if(q>1){const X0=X;X=G;G.save();G.translate(x,y);try{esfera({c:c==='#0B0B0D'?'#2F2F35':c,hx:-.34,hy:-.42,me:1},q)}finally{X=X0;G.restore()}}}
+        return e<.98}
+      /* explota: se abre un agujero donde has tocado, la película se recoge y saltan gotas del contorno */
+      const D=.3,p=e/D,tx=f.tx*k+ox,ty=f.ty*k+oy;if(p<1&&m){const hu=f.R*p**.75;mundo();G.save();G.beginPath();G.rect(0,0,AN,3000);G.arc(f.tx,f.ty,hu,0,VTA,true);G.clip('evenodd');G.fillStyle=c;G.fill(m.p);G.strokeStyle='rgba(255,255,255,.5)';G.lineWidth=1.2/k;G.stroke(m.p);G.restore();G.save();G.clip(m.p);G.beginPath();G.arc(f.tx,f.ty,hu+1.5/k,0,VTA);G.strokeStyle=c;G.lineWidth=7/k;G.stroke();G.beginPath();G.arc(f.tx,f.ty,hu,0,VTA);G.strokeStyle='rgba(255,255,255,.9)';G.lineWidth=2.4/k;G.stroke();G.restore();casa()}
+      G.fillStyle=claro(c);for(const b of f.g){const u=e-b.t;if(u<0||u>b.l)continue;const q=u/b.l,z=b.v*(1-Math.exp(-3.4*u))/3.4;G.globalAlpha=1-q**3;circ(b.x*k+ox+Math.cos(b.an)*z,b.y*k+oy+Math.sin(b.an)*z,b.r*(1-q*q));G.fill()}G.globalAlpha=1;return e<1});
+    if(FX.length||vel||meta)pide()}
+  function efecto(c,tx,ty){if(calm.matches)return;const m=K[c],p=m?[m.x,m.y]:ciuXY(c.slice(2));if(!p)return;const on=!S.vis[c],f={c,m,on,x:p[0],y:p[1],t:performance.now(),col:m?col(m.z):col(zoneOf(c.slice(2))==='x'?'eu':zoneOf(c.slice(2)))};FX=FX.filter(x=>x.c!==c);
+    if(!on){f.tx=tx??p[0];f.ty=ty??p[1];const V=m?m.V:[p],vis=V.filter(([a,b])=>{const x=a*k+ox,y=b*k+oy;return x>-20&&x<w+20&&y>-20&&y<h+20}),L=vis.length?vis:[p];f.R=Math.max(12/k,...L.map(([a,b])=>Math.hypot(a-f.tx,b-f.ty)));const n=Math.round(Math.min(90,22+f.R*k*.35));
+      f.g=Array.from({length:n},()=>{const [a,b]=L[Math.floor(rnd()*L.length)],d=Math.hypot(a-f.tx,b-f.ty);return {x:a,y:b,an:(d*k<4?rnd()*VTA:Math.atan2(b-f.ty,a-f.tx)+(rnd()-.5)*1.1),t:.02+.28*(d/f.R)**1.33,v:50+rnd()*150,r:1.4+rnd()**2*4,l:.3+rnd()*.35}})}
+    FX.push(f)}
+  const cambiaA=(c,v)=>{if(v)S.vis[c]=v;else delete S.vis[c];sucio=true;save()};
+  function toca(q){if(!M)return;const X1=(q.x-ox)/k,Y=(q.y-oy)/k,cerca=(x,y)=>Math.hypot(x*k+ox-q.x,y*k+oy-q.y);let c='',d=16;
+    for(const z in S.vis)if(z.startsWith('c:')){const p=ciuXY(z.slice(2));if(p&&cerca(...p)<d){d=cerca(...p);c=z}}
+    if(!c)for(const m of M)if(bola(m)&&cerca(m.x,m.y)<(MINI.has(m.c)?Math.min(d,9):d)){d=cerca(m.x,m.y);c=m.c}
+    if(!c){G.save();G.setTransform(1,0,0,1,0,0);c=M.find(m=>G.isPointInPath(m.p,X1,Y))?.c||'';G.restore()}
+    if(!c){d=14;for(const m of M)if(m.w*k<30&&!MINI.has(m.c)&&cerca(m.x,m.y)<d){d=cerca(m.x,m.y);c=m.c}}
+    if(!c){yo.ult='';return paises()}antes=S.vis[c];cambiaA(c,antes?'':tipoP);yo.ult=c;efecto(c,X1,Y);paises()}
+  yo.deshaz=()=>{const c=yo.ult;if(!c)return;cambiaA(c,antes);yo.ult='';efecto(c);paises()};
+  yo.abre=async()=>{if(!M){$('mapat').textContent='Cargando el mapa…';try{await carga()}catch{$('mapat').textContent='No se ha podido cargar el mapa. Revisa la conexión y vuelve a entrar.';return}$('mapat').textContent=''}
+    const b=cv.getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);if(!b.width)return;const W=Math.round(b.width*d),H=Math.round(b.height*d);if(cv.width!==W||cv.height!==H){const nuevo=!w;w=b.width;h=b.height;cv.width=W;cv.height=H;if(nuevo)k=kmin();tope()}pide()};
+  const zoom=(f,x=w/2,y=h/2,ya)=>{const k1=Math.max(kmin(),Math.min(kmax,(meta?meta.k1:k)*f));if(ya||calm.matches){ox=x-(x-ox)*k1/k;oy=y-(y-oy)*k1/k;k=k1;tope()}else meta={t:performance.now(),k0:k,k1,x,y};pide()};
+  $('mapa').querySelector('.zz').onclick=e=>{const b=e.target.closest('[data-z]');if(b&&M)zoom(+b.dataset.z)};
+  const P=new Map();let mov=false,tr=[];const pt=e=>{const b=cv.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top}};
+  cv.onpointerdown=e=>{if(!M)return;cv.setPointerCapture?.(e.pointerId);P.set(e.pointerId,pt(e));vel=meta=null;if(P.size===1){mov=false;tr=[]}else mov=true};
+  cv.onpointermove=e=>{if(!P.has(e.pointerId))return;const a=P.get(e.pointerId),b=pt(e);
+    if(P.size===1){if(!mov&&Math.hypot(b.x-a.x,b.y-a.y)<7)return;mov=true;ox+=b.x-a.x;oy+=b.y-a.y;tr.push([e.timeStamp,b.x-a.x,b.y-a.y])}
+    else if(P.size===2){const o=[...P].find(q=>q[0]!==e.pointerId)[1],k1=Math.max(kmin(),Math.min(kmax,k*(Math.hypot(b.x-o.x,b.y-o.y)||1)/(Math.hypot(a.x-o.x,a.y-o.y)||1)));ox=(b.x+o.x)/2-((a.x+o.x)/2-ox)*k1/k;oy=(b.y+o.y)/2-((a.y+o.y)/2-oy)*k1/k;k=k1}
+    P.set(e.pointerId,b);tope();pide()};
+  cv.onpointerup=cv.onpointercancel=e=>{if(!P.delete(e.pointerId)||P.size)return;if(!mov){if(e.type==='pointerup')toca(pt(e));return}const l=tr.filter(q=>e.timeStamp-q[0]<90);if(l.length>1&&!calm.matches){vel={x:l.reduce((s,q)=>s+q[1],0)/l.length,y:l.reduce((s,q)=>s+q[2],0)/l.length};pide()}};
+  cv.addEventListener('wheel',e=>{e.preventDefault();if(M){const p=pt(e);zoom(Math.exp(-e.deltaY*.0022),p.x,p.y,1)}},{passive:false});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&M)pide()});addEventListener('resize',()=>{if(!$('v-paises').hidden)paises()});return yo})();
 let GA=null;
 /* Cada aviso es una burbuja: se hincha cuanto más baja el precio frente a su media y se encoge si sube */
 function avisos(quiet){
@@ -714,7 +779,7 @@ function cities(){if(which==='p'){const q=plain($('q').value.trim());$('opts').i
 $('pil').onclick=()=>$('ds').showModal();
 const pickCity=w=>{$('ds').close();which=w;$('dct').textContent=w==='p'?'Añadir sitios':w==='o'?'¿Desde dónde?':'¿A dónde?';$('q').value='';$('q').placeholder=w==='p'?'Ciudad o país':'Ciudad, país o código';cities();$('dc').showModal();$('opts').scrollTop=0};
 $('q').oninput=cities;
-$('opts').onclick=e=>{const p=e.target.closest('[data-cc]')?.dataset.cc;if(p){S.vis[p]=tipoP;sucio=true;save();const y=$('opts').scrollTop;cities();$('opts').scrollTop=y;paises();return}const b=e.target.closest('[data-c]');if(!b)return;S[which]=b.dataset.c;save();$('dc').close();sel='';if(S.d)openFlights(S.d);else if($('v-explorar').hidden)go('explorar');else explore()};
+$('opts').onclick=e=>{const p=e.target.closest('[data-cc]')?.dataset.cc;if(p){S.vis[p]=tipoP;MP.ult='';sucio=true;save();const y=$('opts').scrollTop;cities();$('opts').scrollTop=y;paises();return}const b=e.target.closest('[data-c]');if(!b)return;S[which]=b.dataset.c;save();$('dc').close();sel='';if(S.d)openFlights(S.d);else if($('v-explorar').hidden)go('explorar');else explore()};
 $('f-o').onclick=()=>pickCity('o');$('f-d').onclick=()=>pickCity('d');
 function dates(){$('dep').min=today;$('dep').value=S.dep;$('ret').min=S.dep;$('ret').value=S.ret;$('oneway').checked=!S.ret;$('retl').hidden=!S.ret;$('dfs').hidden=$('flexb').hidden=!!libre();$('oneway').parentElement.hidden=!!S.fin;$('finb').hidden=!S.fin;
   if(S.fin){const h=(k,l)=>`<select data-e="${k}" aria-label="${l}">${[[0,'a cualquier hora'],[12,'desde las 12 h'],[15,'desde las 15 h'],[17,'desde las 17 h'],[18,'desde las 18 h'],[19,'desde las 19 h'],[20,'desde las 20 h']].map(([v,t])=>`<option value="${v}"${S[k]===v?' selected':''}>${t}</option>`).join('')}</select>`,dd=(k,L)=>`<div class="meses t">${L.map(v=>`<button data-e="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${DIA[v]}</button>`).join('')}</div>`;
