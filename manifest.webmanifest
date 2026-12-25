@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Buscador de vuelos",
-  "short_name": "Vuelos",
-  "description": "Destinos en círculos por rango de precio",
+  "name": "Bubble Trip",
+  "short_name": "Bubble Trip",
+  "description": "Destinos de vuelo en burbujas, por precio",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

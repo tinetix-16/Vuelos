@@ -23,6 +23,15 @@ async function pedir(env, que, params) {
 const visto = l => { const m = /search_date=(\d{2})(\d{2})(\d{4})/.exec(l || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; };
 const limpio = x => ({ o: x.origin, d: x.destination, p: x.price, air: x.airline, dep: x.departure_at, ret: x.return_at || '', esc: x.transfers || 0, escV: x.return_transfers || 0, min: x.duration_to || (x.return_at ? 0 : x.duration) || 0, minV: x.duration_back || 0, web: x.gate || '', v: visto(x.link), link: x.link || '' });
 
+// Horario: cuatro márgenes de horas (sale y llega la ida, sale y llega la vuelta). La llegada sale de la duración y de la hora local que trae el otro trayecto; su día va de las 5 h a las 29 h, para que las 2 de la madrugada cuenten como tarde y no como pronto
+const leerH = s => /^(\d{1,2}-\d{1,2})(,\d{1,2}-\d{1,2}){3}$/.test(s || '') ? s.split(',').map(x => x.split('-').map(n => n * 60)) : null;
+const minu = s => +s.slice(11, 13) * 60 + +s.slice(14, 16);
+const zona = s => { const m = /([+-])(\d\d):(\d\d)$/.exec(s); return m ? (m[1] === '-' ? -1 : 1) * (m[2] * 60 + +m[3]) : 0; };
+const entre = (t, [a, b]) => (a === 0 && b === 1440) || (t !== null && t >= a && t <= b);
+const llega = (dep, min, otra) => min ? (((minu(dep) - zona(dep) + min + zona(otra)) % 1440) + 1440) % 1440 : null;
+const tope = (t, x) => entre(t === null ? null : t < 300 ? t + 1440 : t, x[0] <= 300 && x[1] >= 1740 ? [0, 1440] : x);
+const cabe = (v, h) => !h || (entre(minu(v.dep), h[0]) && (!v.ret || (tope(llega(v.dep, v.min, v.ret), h[1]) && entre(minu(v.ret), h[2]) && tope(llega(v.ret, v.minV, v.dep), h[3]))));
+
 // Varias consultas a la vez. Si falla alguna se sigue con el resto; si fallan todas, se avisa.
 async function varias(env, lista) {
   const rs = await Promise.allSettled(lista.map(([que, ps]) => pedir(env, que, ps))), mal = rs.filter(r => r.status === 'rejected');
@@ -31,13 +40,14 @@ async function varias(env, lista) {
 }
 
 // Todos los destinos. Con entero, lo mejor del mes sin mirar los días. Si no, primero las fechas pedidas (x: 1) y, donde no hay precio, el mejor viaje de ese mismo mes (x: 0)
-async function explorar({ o, ida, vuelta, margen, directo, entero }, env) {
-  const base = { origin: o, unique: true, direct: directo, sorting: 'price', limit: 1000, one_way: !vuelta }, lista = [];
-  if (!entero) for (let i = -margen; i <= margen; i++) if (mas(ida, i) >= hoy()) lista.push(['prices_for_dates', { ...base, departure_at: mas(ida, i), return_at: vuelta && mas(vuelta, i) }]);
+async function explorar({ o, ida, vuelta, margen, directo, entero, h }, env) {
+  const base = { origin: o, direct: directo, sorting: 'price', limit: 1000, one_way: !vuelta }, lista = [], unicos = h ? [true, false] : [true]; // con horario hacen falta también los vuelos que no son el de mejor precio
+  if (!entero) for (let i = -margen; i <= margen; i++) if (mas(ida, i) >= hoy()) for (const unique of unicos) lista.push(['prices_for_dates', { ...base, unique, departure_at: mas(ida, i), return_at: vuelta && mas(vuelta, i) }]);
   const exactas = lista.length;
-  lista.push(['prices_for_dates', { ...base, departure_at: mes(ida), return_at: vuelta && mes(vuelta) }]);
+  for (const unique of unicos) lista.push(['prices_for_dates', { ...base, unique, departure_at: mes(ida), return_at: vuelta && mes(vuelta) }]);
   const { filas, fallos } = await varias(env, lista), mejor = {};
   filas.forEach((f, i) => { for (const v of f) {
+    if (!cabe(v, h)) continue;
     v.x = entero || i < exactas ? 1 : 0; delete v.link;
     const m = mejor[v.d]; if (v.d !== o && (!m || (v.x === m.x && v.p < m.p))) mejor[v.d] = v;
   } });
@@ -47,33 +57,33 @@ async function explorar({ o, ida, vuelta, margen, directo, entero }, env) {
 // Un mes entero con los días que se quiere estar en destino: pregunta por cada día de salida (parte 1: del 1 al 15; parte 2: el resto) y se queda con el mejor viaje de cada destino que cumple los días
 const sigue = m => { const d = new Date(Date.parse(m + '-01')); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); };
 const dias = v => Math.round((Date.parse(v.ret.slice(0, 10)) - Date.parse(v.dep.slice(0, 10))) / DIA);
-async function estancia({ o, ida, min, max, pag, directo }, env) {
+async function estancia({ o, ida, min, max, pag, directo, h }, env) {
   const m = mes(ida), base = { origin: o, one_way: false, direct: directo, sorting: 'price', limit: 1000 }, mejor = {}, lista = [];
   for (const r of pag === 1 ? [m, sigue(m)] : []) lista.push(['prices_for_dates', { ...base, departure_at: m, return_at: r, unique: false }]);
   for (let f = pag === 1 ? m + '-01' : m + '-16'; mes(f) === m && (pag !== 1 || f <= m + '-15'); f = mas(f, 1)) if (f >= hoy())
-    for (const r of new Set([mes(mas(f, min)), mes(mas(f, max))])) lista.push(['prices_for_dates', { ...base, departure_at: f, return_at: r, unique: true }]);
+    for (const r of new Set([mes(mas(f, min)), mes(mas(f, max))])) lista.push(['prices_for_dates', { ...base, departure_at: f, return_at: r, unique: !h }]);
   if (!lista.length) return { vuelos: [], fallos: 0 };
   const { filas, fallos } = await varias(env, lista);
-  for (const f of filas) for (const v of f) { const n = dias(v); if (v.d !== o && n >= min && n <= max && !(mejor[v.d]?.p <= v.p)) { delete v.link; v.x = 1; mejor[v.d] = v; } }
+  for (const f of filas) for (const v of f) { const n = dias(v); if (v.d !== o && n >= min && n <= max && !(mejor[v.d]?.p <= v.p) && cabe(v, h)) { delete v.link; v.x = 1; mejor[v.d] = v; } }
   return { vistos: filas.reduce((s, f) => s + f.length, 0), destinos: Object.keys(mejor).length, vuelos: Object.values(mejor).sort((a, b) => a.p - b.p), fallos };
 }
 
 // El mes, paso a paso: 1) para cada destino, el día de ida con mejor precio del mes; 2) desde ese día, la vuelta con mejor precio dentro de los días pedidos.
 // Las vueltas se piden por día hacia la ciudad de origen, en dos partes (3 y 4), y la app se queda con la mejor de cada destino.
-async function pasos({ o, ida, min, max, pag, directo }, env) {
+async function pasos({ o, ida, min, max, pag, directo, h }, env) {
   const m = mes(ida), base = { one_way: true, unique: true, direct: directo, sorting: 'price', limit: 1000 }, fin = mas(sigue(m) + '-01', max - 1);
-  const lista = [['prices_for_dates', { ...base, origin: o, departure_at: m }]], corte = mas(m + '-01', 31);
+  const lista = [['prices_for_dates', { ...base, origin: o, departure_at: m }], ['prices_for_dates', { ...base, unique: !h, origin: o, departure_at: m }]], corte = mas(m + '-01', 31);
   for (let f = pag === 3 ? mas(m + '-01', min) : corte; f <= fin && (pag !== 3 || f < corte); f = mas(f, 1)) if (f >= hoy()) lista.push(['prices_for_dates', { ...base, destination: o, departure_at: f }]);
-  const { filas: [idas, ...vueltas], fallos } = await varias(env, lista), a = {}, mejor = {};
-  for (const v of idas) if (v.d !== o && v.dep.slice(0, 10) >= hoy() && !(a[v.d]?.p <= v.p)) a[v.d] = v;
-  for (const f of vueltas) for (const b of f) { const i = a[b.o], n = i && dias({ dep: i.dep, ret: b.dep }); if (i && n >= min && n <= max && !(mejor[b.o]?.p <= i.p + b.p)) mejor[b.o] = { d: b.o, p: i.p + b.p, air: i.air, airV: b.air, dep: i.dep, ret: b.dep, esc: i.esc, escV: b.esc, min: i.min, minV: b.min, v: i.v, x: 1, s: 1 }; }
+  const { filas: [i1, i2, ...vueltas], fallos } = await varias(env, lista), a = {}, mejor = {}, idas = [...i1, ...i2];
+  for (const v of idas) if (v.d !== o && (!h || entre(minu(v.dep), h[0])) && v.dep.slice(0, 10) >= hoy() && !(a[v.d]?.p <= v.p)) a[v.d] = v;
+  for (const f of vueltas) for (const b of f) { const i = a[b.o], n = i && dias({ dep: i.dep, ret: b.dep }); if (i && n >= min && n <= max && !(mejor[b.o]?.p <= i.p + b.p) && cabe({ dep: i.dep, ret: b.dep, min: i.min, minV: b.min }, h)) mejor[b.o] = { d: b.o, p: i.p + b.p, air: i.air, airV: b.air, dep: i.dep, ret: b.dep, esc: i.esc, escV: b.esc, min: i.min, minV: b.min, v: i.v, x: 1, s: 1 }; }
   return { idas: Object.keys(a).length, vueltas: vueltas.reduce((s, f) => s + f.length, 0), destinos: Object.keys(mejor).length, vuelos: Object.values(mejor).sort((x, y) => x.p - y.p), fallos };
 }
 
 // Escapadas: todas las semanas del año con el día y la hora de salida y de vuelta que se quieran (0 domingo ... 6 sábado). Sin destino va en 4 partes de 13 semanas
 const hora = s => Number(s.slice(11, 13));
-async function escapadas({ o, d, sal, hs, vue, hv, pag, directo }, env) {
-  const n = (vue - sal + 7) % 7 || 7, va = f => new Date(f.dep.slice(0, 10)).getUTCDay() === sal && hora(f.dep) >= hs, vb = f => new Date(f.dep.slice(0, 10)).getUTCDay() === vue && hora(f.dep) >= hv;
+async function escapadas({ o, d, sal, hs, vue, hv, pag, directo, h }, env) {
+  const n = (vue - sal + 7) % 7 || 7, va = f => new Date(f.dep.slice(0, 10)).getUTCDay() === sal && hora(f.dep) >= hs && (!h || entre(minu(f.dep), h[0])), vb = f => new Date(f.dep.slice(0, 10)).getUTCDay() === vue && hora(f.dep) >= hv;
   const vj = f => va(f) && dias(f) === n && hora(f.ret) >= hv, base = { direct: directo, sorting: 'price', limit: 1000 }, lista = [];
   let f = mas(hoy(), 1); while (new Date(f).getUTCDay() !== sal) f = mas(f, 1);
   if (d) {
@@ -88,7 +98,7 @@ async function escapadas({ o, d, sal, hs, vue, hv, pag, directo }, env) {
   for (let i = 0; i < 13; i++, f = mas(f, 7)) lista.push(['prices_for_dates', { ...base, origin: o, departure_at: f, one_way: true, unique: true }], ['prices_for_dates', { ...base, destination: o, departure_at: mas(f, n), one_way: true, unique: true }], ['prices_for_dates', { ...base, origin: o, departure_at: f, return_at: mas(f, n), one_way: false }]);
   const { filas, fallos } = await varias(env, lista), mejor = {}, sem = {};
   for (let i = 0; i < filas.length; i += 3) {
-    const a = {}, w = {}, pon = v => { if (!(w[v.d]?.p <= v.p)) w[v.d] = v; };
+    const a = {}, w = {}, pon = v => { if (!(w[v.d]?.p <= v.p) && cabe(v, h)) w[v.d] = v; };
     for (const v of filas[i]) if (va(v) && !(a[v.d]?.p <= v.p)) a[v.d] = v;
     for (const b of filas[i + 1]) { const x = a[b.o]; if (x && vb(b)) pon({ d: b.o, p: x.p + b.p, air: x.air, airV: b.air, dep: x.dep, ret: b.dep, esc: x.esc, escV: b.esc, min: x.min, minV: b.min, v: x.v, x: 1, s: 1 }); }
     for (const v of filas[i + 2]) if (vj(v)) { delete v.link; v.x = 1; pon(v); }
@@ -193,7 +203,7 @@ async function skyscanner({ o, d, ida, vuelta, directo }, env) {
 }
 
 function leer(u) {
-  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', entero: g('mes') === '1', min: Number(g('min') || 0), max: Number(g('max') || 0), pag: Number(g('pag') || 1), oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
+  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', entero: g('mes') === '1', h: leerH(g('h')), min: Number(g('min') || 0), max: Number(g('max') || 0), pag: Number(g('pag') || 1), oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
   if (!iata(q.o)) return { error: 'Falta el origen (o), por ejemplo o=BCN' };
   if (!fecha(q.ida)) return { error: 'Falta la fecha de ida (ida), por ejemplo ida=2027-03-12' };
   if (q.vuelta && (!fecha(q.vuelta) || q.vuelta < q.ida)) return { error: 'La fecha de vuelta no es válida' };
@@ -222,7 +232,7 @@ export default {
       const g = k => u.searchParams.get(k) || '', num = (k, x) => { const n = Number(g(k)); return g(k) !== '' && Number.isInteger(n) && n >= 0 && n <= x ? n : null; };
       if (u.pathname === '/normal') return iata(g('o')) ? out(await normal(g('o'), g('tipo') === '0' ? 0 : 1, env, true)) : out({ error: 'Falta el origen' }, 400);
       if (u.pathname === '/escapadas') {
-        const e = { o: g('o'), d: g('d'), sal: num('sal', 6), hs: num('hs', 23), vue: num('vue', 6), hv: num('hv', 23), pag: num('pag', 4) || 1, directo: g('directo') === '1' };
+        const e = { o: g('o'), d: g('d'), sal: num('sal', 6), hs: num('hs', 23), vue: num('vue', 6), hv: num('hv', 23), pag: num('pag', 4) || 1, directo: g('directo') === '1', h: leerH(g('h')) };
         return iata(e.o) && (!e.d || iata(e.d)) && [e.sal, e.hs, e.vue, e.hv].every(x => x !== null) ? out(await escapadas(e, env)) : out({ error: 'Los días de la escapada no son válidos' }, 400);
       }
       const q = leer(u);
