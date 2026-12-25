@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.22 · 2026-12-25 06:20">
+<meta name="app-version" content="v0.24 · 2026-12-25 07:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -53,10 +53,9 @@ a{color:inherit}
 .sl{position:relative;height:36px}.sl::before{content:"";position:absolute;left:12px;right:12px;top:15.500px;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--bar) var(--a),var(--y) var(--a),var(--y) var(--b),var(--bar) var(--b))}
 .sl input{position:absolute;inset:0;width:100%;height:36px;margin:0;background:none;-webkit-appearance:none;appearance:none;pointer-events:none}.sl input::-webkit-slider-runnable-track{background:none;height:36px}.sl input::-moz-range-track{background:none}
 .sl input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:26px;height:26px;margin-top:5px;border-radius:50%;background:#fff;border:4px solid var(--y);box-shadow:0 0 0 1px rgba(27,27,31,.55);cursor:grab}.sl input::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--y)}
-.cont{display:grid;grid-template-columns:repeat(7,1fr);padding:3px 4px 2px;border-top:1px solid var(--line);background:var(--bg)}
-.cont button{min-width:0;min-height:45px;padding:2px 0 0;border:0;background:none;font-size:clamp(9px,2.95vw,12.5px);line-height:1.2;font-weight:700;white-space:nowrap;text-align:center}
-.cont svg{display:block;width:24px;height:24px;margin:0 auto 2px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(138,138,148,.45);fill:none;stroke:var(--i);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.cont [aria-pressed=false]{color:var(--mut);font-weight:500}.cont [aria-pressed=false] svg{background:none;box-shadow:inset 0 0 0 2px #8A8A94;stroke:none}
+.cont{position:relative;display:grid;grid-template-columns:repeat(7,1fr);padding:2px 0;border-top:1px solid var(--line);background:var(--bg)}.cont canvas{position:absolute;left:0;bottom:0;width:100%;height:96px;pointer-events:none}
+.cont button{min-width:0;height:56px;padding:38px 0 0;border:0;background:none;font-size:clamp(9px,2.95vw,12.5px);line-height:1.2;font-weight:700;white-space:nowrap;text-align:center;touch-action:manipulation;transition:color .2s}
+.cont [aria-pressed=false]{color:var(--mut);font-weight:500}
 .dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:none}.dest .dot{margin-right:6px}
 .seg{display:flex;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
 .seg button{border:0;background:var(--bg);min-height:42px;padding:0 12px;font-weight:700;font-size:15px;white-space:nowrap}
@@ -127,6 +126,7 @@ details summary{padding:12px 16px;font-weight:700;cursor:pointer;border-top:1px 
 <div class="pad"><h2>Todavía sin sesión</h2>
 <p>De momento, tus búsquedas y avisos se guardan solo en este navegador. Más adelante podrás entrar con Google y verlos en cualquier móvil.</p>
 <button class="btn" id="wipe">Borrar mis búsquedas y avisos</button><p class="mut" id="wiped" role="status"></p>
+<h2>Burbujas</h2><label class="chk" style="white-space:normal"><input type="checkbox" id="incl">Mover al inclinar el móvil</label><p class="mut" id="inclt" role="status"></p>
 <h2>Versión <span id="ver"></span></h2><p>La app se actualiza sola cuando hay una versión nueva. Los precios son reales, de Aviasales y Google Flights.</p>
 <button class="btn y" id="chk">Buscar actualización</button><p class="mut" id="chkt" role="status"></p></div>
 </section>
@@ -136,6 +136,7 @@ details summary{padding:12px 16px;font-weight:700;cursor:pointer;border-top:1px 
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:grid;grid-template-columns:repeat(3,1fr);height:var(--nav);background:var(--bg);border-top:2px solid var(--ink);z-index:5}
 nav button{border:0;background:var(--bg);font-weight:600;font-size:15px}nav [aria-current=page]{background:var(--y);color:var(--k);font-weight:800}
 dialog{border:0;padding:0;width:min(100%,520px);max-width:none;background:var(--bg);max-height:85dvh;margin:auto auto 0;border-radius:14px 14px 0 0;color:var(--ink)}
+#df .btn[data-close]{position:sticky;bottom:0;z-index:4;box-shadow:0 9px 0 8px var(--bg)}.desc{padding:4px 0;border-bottom:1px solid var(--line);min-height:44px}#dnb{margin-bottom:14px;overflow:auto;min-height:0}#dn .btn{flex:none}
 dialog::backdrop{background:rgba(27,27,31,.55)}
 .dl{display:flex;flex-direction:column;max-height:85dvh;padding:16px}#dd .dl{overflow:auto}#dd .dl>*{flex:none}
 .dl input[type=search],.dl input[type=date]{width:100%;min-height:48px;border:2px solid var(--ink);border-radius:6px;padding:0 12px;background:var(--bg);-webkit-appearance:none;appearance:none}
@@ -150,6 +151,7 @@ dialog::backdrop{background:rgba(27,27,31,.55)}
 <dialog id="dc" aria-labelledby="dct"><div class="dl"><div class="row"><h2 id="dct"></h2><button class="link" data-close>Cerrar</button></div>
 <input type="search" id="q" placeholder="Ciudad, país o código" aria-label="Buscar ciudad" autocomplete="off"><div class="opt" id="opts"></div></div></dialog>
 <dialog id="df" aria-labelledby="dft"><div class="dl"><div class="row"><h2 id="dft">Filtros</h2><button class="link" id="quita">Quitar todos</button></div><div id="dfb"></div><button class="btn y w" data-close>Ver destinos</button></div></dialog>
+<dialog id="dn" aria-labelledby="dnt"><div class="dl"><div class="row"><h2 id="dnt">Destinos descartados</h2><button class="link" data-close>Cerrar</button></div><div id="dnb"></div><button class="btn w" id="todos">Restaurar todos</button></div></dialog>
 <dialog id="dd" aria-labelledby="ddt"><div class="dl"><div class="row"><h2 id="ddt">¿Cuándo?</h2><button class="link" data-close>Cerrar</button></div>
 <div class="seg" id="modo"><button data-m="">Fechas</button><button data-m="1">Mes entero</button><button data-m="2">Escapadas</button></div>
 <div id="finb"></div>
@@ -167,7 +169,7 @@ dialog::backdrop{background:rgba(27,27,31,.55)}
 #upd .p{width:200px;height:6px;border-radius:3px;background:#E0A800;overflow:hidden}#upd .p i{display:block;height:100%;width:0;background:var(--k)}
 #upd.run .p i{width:100%;transition:width 10s linear}
 </style>
-<script src="ciudades.js"></script>
+<script src="ciudades.js?2"></script>
 <script>
 {
 /* ---------- Ciudades: código, ciudad, país y zona horaria (ciudades.js) ---------- */
@@ -213,11 +215,15 @@ async function ask(path,q,ms=25000){
   MEM[key]={t:Date.now(),r:j};return j}
 /* Copia de la última búsqueda, para verla sin conexión */
 const keep={get:k=>{try{const x=JSON.parse(localStorage.getItem('vuelos-ult'));return x?.k===k?x:null}catch{return null}},set:(k,v)=>{try{localStorage.setItem('vuelos-ult',JSON.stringify({k,t:Date.now(),v}))}catch{}}};
+/* Espera en cada escala, en minutos. Aviasales solo da la duración total, así que se le resta lo que se tarda en volar según la distancia. Es aproximada: null si no se puede saber */
+const LL={};CIUDADES.split('\n').forEach((l,i)=>{const [a,b]=((window.COORD||'').split(' ')[i]||'').split(',');if(b)LL[l.slice(0,3)]=[+a,+b]});
+const espera=(o,d,min,n)=>{const a=LL[o],b=LL[d];if(!n||!min||!a||!b)return null;const r=Math.PI/180,k=6371*Math.acos(Math.min(1,Math.sin(a[0]*r)*Math.sin(b[0]*r)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.cos((a[1]-b[1])*r)));return Math.max(30,Math.round((min-(k*1.1+350)/830*60-35*(n+1))/n))};
+const LARGA=240,peor=L=>{const w=L.filter(x=>x.esc);return !w.length?0:w.some(x=>x.w==null)?null:Math.max(...w.map(x=>x.w))}; // la espera más larga de todo el viaje; 0 si es directo
 const leg=(from,to,air,dep,min,esc)=>{ // salida y llegada en hora local de cada ciudad
   const h=+dep.slice(11,13)*60+ +dep.slice(14,16),z=/([+-])(\d\d):(\d\d)$/.exec(dep),o1=z?(z[1]==='-'?-1:1)*(z[2]*60+ +z[3]):0,tz=A[to]?.tz;
   let arr=null,plus=0;if(min&&tz){const t=h+min+off(tz,dep.slice(0,10))-o1;plus=Math.floor(t/1440);arr=((t%1440)+1440)%1440}
-  return {from,to,air,day:dep.slice(0,10),t1:h,t2:arr,plus,min,esc}};
-const asList=(o,v)=>v.map(f=>({d:f.d,dep:f.dep.slice(0,10),ret:f.ret.slice(0,10),x:f.x,v:f.v,f:{p:f.p,min:f.min,stops:Array(Math.max(f.esc,f.escV||0))},air:f.air,airV:f.airV||f.air,minV:f.minV||f.min,...(f.sem&&{sem:f.sem}),...((f.sem||misH())&&{r:f}),t:tiempos([leg(o,f.d,f.air,f.dep,f.min,f.esc),...(f.ret?[leg(f.d,o,f.airV||f.air,f.ret,f.minV,f.escV)]:[])])}));
+  return {from,to,air,day:dep.slice(0,10),t1:h,t2:arr,plus,min,esc,w:espera(from,to,min,esc)}};
+const asList=(o,v)=>v.map(f=>{const T=[leg(o,f.d,f.air,f.dep,f.min,f.esc),...(f.ret?[leg(f.d,o,f.airV||f.air,f.ret,f.minV,f.escV)]:[])];return {d:f.d,w:peor(T),dep:f.dep.slice(0,10),ret:f.ret.slice(0,10),x:f.x,v:f.v,f:{p:f.p,min:f.min,stops:Array(Math.max(f.esc,f.escV||0))},air:f.air,airV:f.airV||f.air,minV:f.minV||f.min,...(f.sem&&{sem:f.sem}),...((f.sem||misH())&&{r:f}),t:tiempos(T)}});
 const mezcla=L=>{const b={};for(const f of L){const x=b[f.d],n=(x?.sem||0)+(f.sem||0);if(!(x?.p<=f.p))b[f.d]={...f};if(n)b[f.d].sem=n}return Object.values(b).sort(porP)};
 const askFin=async(q,d,pags)=>{const R=await Promise.allSettled(pags.map(pag=>ask('/escapadas',{o:q.o,...(d&&{d}),sal:q.sal,hs:q.hs,vue:q.vue,hv:q.hv,directo:q.direct?1:0,...horP(q.hor),pag},60000))),ok=R.filter(x=>x.value).map(x=>x.value);if(!ok.length)throw R[0].reason;return ok};
 async function askAll(q){const di=q.direct?1:0;
@@ -255,11 +261,11 @@ const con=f=>{const e=f.legs.reduce((t,l)=>t+fee(l.air,l.min),0);return e?{...f,
 /* ¿Es buen precio?: compara con lo que suele costar ese destino en los próximos 12 meses. Sin contar la maleta */
 let NORM={},normK='';const NOTA={g:'Ganga',n:'Normal',c:'Caro'};
 const nota=(d,p)=>{const m=NORM[d];return !m?'':p<=m*.72?'g':p>=m*1.35?'c':'n'},pct=(d,p)=>{const x=Math.round((p/NORM[d]-1)*100);return (x>0?'+':x<0?'−':'')+Math.abs(x)+'\u00a0%'},pctB=b=>pct(b.d,b.f.p-(b.f.e||0)),notaB=b=>nota(b.d,b.f.p-(b.f.e||0));
-async function normales(){const k=S.o+(S.ret||S.fin?1:0);if(k===normK)return;NORM={};normK=k;try{const x=await ask('/normal',{o:S.o,tipo:k.at(-1)},45000);if(k!==normK)return;NORM=x.normal;if(!$('v-explorar').hidden&&list.length){if(S.view==='bub'){for(const n of N){const m=MK[notaB(n.b)];if(!m)continue;n.t=encaja(eur(n.b.f.p),C(n.b.d),(n.b.x&&!libre()?n.r0-4:n.r0)-4,-.2);const T=n.e.lastElementChild,L=n.t.l;T.innerHTML=`<text font-weight="800" font-size="${n.t.f1.toFixed(1)}" y="${n.t.y1.toFixed(1)}">${eur(n.b.f.p)}</text>${L.map((q,j)=>`<text font-weight="600" font-size="${n.t.f2.toFixed(1)}" y="${n.t.ys[j].toFixed(1)}">${safe(q)}</text>`).join('')}`}skin();pickBar()}else{const y=scrollY;results();scrollTo(0,y)}}}catch{normK=''}}
+async function normales(){const k=S.o+(S.ret||S.fin?1:0);if(k===normK)return;NORM={};normK=k;try{const x=await ask('/normal',{o:S.o,tipo:k.at(-1)},45000);if(k!==normK)return;NORM=x.normal;if(!$('v-explorar').hidden&&list.length){if(S.view==='bub'){for(const n of N)if(MK[notaB(n.b)])n.t=encaja(eur(n.b.f.p),C(n.b.d),n.r0-4,-.2);skin();pickBar()}else{const y=scrollY;results();scrollTo(0,y)}}}catch{normK=''}}
 
 /* ---------- Estado ---------- */
 const KEY='vuelos1';let S;
-const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,esc:'',max:0,month:'',dias:'',maleta:'',fin:'',sal:5,hs:17,vue:0,hv:18,hor:[[0,24],[5,29],[0,24],[5,29]],view:'bub',sort:'p',exact:false,off:[],alerts:[]}};
+const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,esc:'',tesc:'',max:0,month:'',dias:'',maleta:'',fin:'',sal:5,hs:17,vue:0,hv:18,hor:[[0,24],[5,29],[0,24],[5,29]],view:'bub',sort:'p',exact:false,off:[],no:[],alerts:[]}};
 const load=()=>{S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x)Object.assign(S,x);if(x?.direct&&x.esc==null)S.esc='0'}catch{}S.direct=S.esc==='0';
   const old={CDG:'PAR',LHR:'LON',FCO:'ROM',MXP:'MIL',KEF:'REK',ARN:'STO',TFN:'TCI',NRT:'TYO',ICN:'SEL',PEK:'BJS',JFK:'NYC',YUL:'YMQ',GRU:'SAO',EZE:'BUE',DSS:'DKR'},cv=c=>old[c]||c; // antes se guardaban aeropuertos; ahora, ciudades
   if(S.view!=='list')S.view='bub';S.o=cv(S.o);S.d=cv(S.d);for(const a of S.alerts){a.o=cv(a.o);a.d=cv(a.d);a.h||=[]}
@@ -273,21 +279,36 @@ const CEIL=1500;
 function form(){
   const set=(id,t)=>$(id).querySelector('b').textContent=t;
   set('f-o',C(S.o));set('f-d',S.d?C(S.d):'Cualquier destino');{const t=S.fin?'escapadas':cuando({...S,dias:''});set('f-f',t[0].toUpperCase()+t.slice(1))}$('f-m').querySelector('small').textContent=libre()?'Días':'Margen';set('f-m',S.fin?`${DIA[S.sal].slice(0,3)}${S.hs?' '+S.hs+' h':''} a ${DIA[S.vue].slice(0,3)}${S.hv?' '+S.hv+' h':''}`:S.month?S.ret?DIAS[S.dias]:'Mes entero':S.flex?'± '+S.flex+(S.flex===1?' día':' días'):'Exactas');
-  conts();{const L=puestos(),e=$('filt').lastElementChild;$('filt').classList.toggle('on',!!L.length);e.hidden=!L.length;e.textContent=L.length;$('act').hidden=!L.length;$('act').innerHTML=L.map(([k,t])=>`<button data-q="${k}" aria-label="Quitar ${t}">${t} ✕</button>`).join('')}$('exact').checked=S.exact;$('exact').parentElement.hidden=!!libre();$('max').value=S.max||CEIL;maxText();
+  conts();{const L=puestos(),e=$('filt').lastElementChild;$('filt').classList.toggle('on',!!L.length);e.hidden=!L.length;e.textContent=L.length;$('act').hidden=!L.length&&!S.no.length;$('act').innerHTML=(S.no.length?`<button data-q="no" aria-haspopup="dialog">${S.no.length===1?'1 descartado':S.no.length+' descartados'}</button>`:'')+L.map(([k,t])=>`<button data-q="${k}" aria-label="Quitar ${t}">${t} ✕</button>`).join('')}$('exact').checked=S.exact;$('exact').parentElement.hidden=!!libre();$('max').value=S.max||CEIL;maxText();
   for(const b of $('vs').children)b.setAttribute('aria-pressed',b.dataset.vw===S.view);$('maxl').hidden=S.view!=='list';
 }
-const ESC={'':'Todas','0':'Directos','1':'1 escala','2':'2 o más'},MAL={'':'Mochila',c:'Cabina',f:'Bodega'},HN=()=>['Sale de '+C(S.o),'Llega al destino','Sale del destino','Llega a '+C(S.o)],HC=['Ida sale','Ida llega','Vuelta sale','Vuelta llega'];
-const puestos=()=>[S.esc&&['esc',S.esc==='2'?'2 o más escalas':ESC[S.esc]],S.maleta&&['mal','Con '+(S.maleta==='c'?'maleta de cabina':'maleta en bodega')],...S.hor.map((x,i)=>corta(x,i)&&(i<2||S.ret||S.fin)&&['h'+i,HC[i]+' '+horTxt(x,i)])].filter(Boolean);
+const TES={'':'Da igual',c:'Corta',l:'Larga'},ESC={'':'Todas','0':'Directos','1':'1 escala','2':'2 o más'},MAL={'':'Mochila',c:'Cabina',f:'Bodega'},HN=()=>['Sale de '+C(S.o),'Llega al destino','Sale del destino','Llega a '+C(S.o)],HC=['Ida sale','Ida llega','Vuelta sale','Vuelta llega'];
+const puestos=()=>[S.esc&&['esc',S.esc==='2'?'2 o más escalas':ESC[S.esc]],S.tesc&&S.esc!=='0'&&['tes',S.tesc==='c'?'Escala corta':'Escala larga'],S.maleta&&['mal','Con '+(S.maleta==='c'?'maleta de cabina':'maleta en bodega')],...S.hor.map((x,i)=>corta(x,i)&&(i<2||S.ret||S.fin)&&['h'+i,HC[i]+' '+horTxt(x,i)])].filter(Boolean);
 const maxText=()=>$('maxt').textContent=S.max?eur(S.max):'Sin límite';
 let turnNo=0,raw=[],stale='';
-const pickList=()=>{list=raw.filter(b=>vale(b.f.stops.length)&&(!b.t||cabeT(b.t,misH()))&&(b.x||!S.exact||libre())&&!S.off.includes(zoneOf(b.d))&&(!S.off.length||zoneOf(b.d)!=='x')).map(b=>{const e=fee(b.air,b.f.min)+(b.ret?fee(b.airV,b.minV):0);return e?{...b,f:{...b.f,p:b.f.p+e,e}}:b}).sort((a,b)=>a.f.p-b.f.p);pg=0;sel=''};
+const pickList=()=>{list=raw.filter(b=>vale(b.f.stops.length)&&valeW(b.w)&&(!b.t||cabeT(b.t,misH()))&&(b.x||!S.exact||libre())&&!S.no.includes(b.d)&&!S.off.includes(zoneOf(b.d))&&(!S.off.length||zoneOf(b.d)!=='x')).map(b=>{const e=fee(b.air,b.f.min)+(b.ret?fee(b.airV,b.minV):0);return e?{...b,f:{...b.f,p:b.f.p+e,e}}:b}).sort((a,b)=>a.f.p-b.f.p);pg=0;sel=''};
 /* Continentes: todos encendidos de entrada; al apagar uno, sus destinos se van y los rangos de precio se recalculan */
-const conts=()=>{$('cont').innerHTML=Object.entries(CONT).map(([k,[n,c,i,l]])=>`<button data-z="${k}"${l?` aria-label="${l}"`:''} aria-pressed="${!S.off.includes(k)}" style="--c:${c};--i:${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12.500l3.500 3.500L17 9"/></svg>${n}</button>`).join('')}
+/* Son burbujas quietas: al tocar una explota y queda su hueco; al tocarla otra vez se infla */
+const CZ=[],LC=document.createElement('canvas');let rafC=0,tc=0;
+const conts=()=>{const el=$('cont');if(!CZ.length){el.innerHTML=Object.entries(CONT).map(([k,[n,,,l]])=>`<button data-z="${k}"${l?` aria-label="${l}"`:''}>${n}</button>`).join('');LC.setAttribute('aria-hidden','true');el.append(LC);
+    for(const [k,[,c]] of Object.entries(CONT))CZ.push({z:k,c:c==='#000000'?'#2F2F35':c,on:!S.off.includes(k),e:9,o:null})}
+  CZ.forEach((b,i)=>{const on=!S.off.includes(b.z);el.children[i].setAttribute('aria-pressed',on);if(on===b.on)return;b.on=on;b.e=calm.matches?9:0;b.o=on||calm.matches?null:{n:{x:0,y:0,g:0,c:b.c,hx:b.hx,hy:-.45},q:b.q||15,a:rnd()*VTA,t:.001,sola:1,g:gotas(b.q||15,.7)}});
+  if(!rafC){tc=performance.now();cinta()}};
+function cinta(){rafC=0;const w=$('cont').clientWidth;if(!w)return;const H=96,k=Math.min(3,devicePixelRatio||1),t=performance.now(),dt=Math.min(.04,(t-tc)/1000),g=LC.getContext('2d'),X0=X,q=Math.min(16,w/7*.34);tc=t;let sigue=false;
+  if(LC.width!==Math.round(w*k)){LC.width=Math.round(w*k);LC.height=H*k}g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,H);X=g;
+  try{CZ.forEach((b,i)=>{const x=w/7*(i+.5),y=H-37;b.e+=dt;b.q=q;b.hx=-.3-(x/w-.5)*.45;b.hy=-.45;if(b.e<1.3||b.o)sigue=true;
+    if(!b.on||b.e<.35){disco(x,y,q-1);X.setLineDash([2.5,3.5]);X.strokeStyle='#8A8A94';X.lineWidth=1.3;X.globalAlpha=Math.min(1,b.on?1-b.e/.35:b.e*4);X.stroke();X.setLineDash([]);X.globalAlpha=1}
+    if(b.on){const s=b.e<.5?Math.max(0,infla(b.e/.5)):1,j=b.e>.35&&b.e<1.3?.09*Math.exp(-(b.e-.35)*4)*Math.sin((b.e-.35)*22):0;if(s>.05){X.save();X.translate(x,y);X.scale(1+j,1-j);esfera(b,q*s);X.restore()}}
+    if(b.o){b.o.n.x=x;b.o.n.y=y;if(!estalla(b.o,dt))b.o=null}})}finally{X=X0}
+  if(sigue)rafC=requestAnimationFrame(cinta)}
+/* Al volver a Explorar con la misma búsqueda y precios de hace menos de 10 minutos, se deja todo como estaba */
+let hecha=['',0];const pide=()=>JSON.stringify([S.o,S.dep,S.ret,S.flex,S.direct,S.month,S.dias,S.fin&&escapa(S),misH()]);
+function vuelve(){if(raw.length&&!stale&&hecha[0]===pide()&&Date.now()-hecha[1]<6e5){form();results()}else explore()}
 async function explore(){
-  form();const n=++turnNo,q={o:S.o,dep:S.dep,ret:S.ret,flex:S.flex,direct:S.direct,...(S.month&&{month:S.month,dias:S.dias}),...(S.fin&&escapa(S)),...(misH()&&{hor:S.hor})},key=JSON.stringify(q);stale='';$('pick').hidden=true;
+  form();const pr=pide(),n=++turnNo,q={o:S.o,dep:S.dep,ret:S.ret,flex:S.flex,direct:S.direct,...(S.month&&{month:S.month,dias:S.dias}),...(S.fin&&escapa(S)),...(misH()&&{hor:S.hor})},key=JSON.stringify(q);stale='';$('pick').hidden=true;
   const ini=performance.now(),vivas=S.view==='bub'&&VI.isConnected&&!$('v-explorar').hidden&&N.length;if(vivas){cancelAnimationFrame(raf);raf=0;const L=N;N=[];drawn='';despide(L)}
   normales();const slow=setTimeout(()=>{if(n===turnNo)$('res').innerHTML=wait(S.fin?'Mirando todas las escapadas del año':'Buscando vuelos desde '+C(q.o))},vivas&&!calm.matches?1500:60);
-  try{const v=await askAll(q);if(vivas&&!calm.matches)await new Promise(r=>setTimeout(r,Math.max(0,1150-(performance.now()-ini))));if(n!==turnNo)return;raw=asList(q.o,v);if(q.month)for(const b of raw)b.x=1;keep.set(key,raw)}
+  try{const v=await askAll(q);if(vivas&&!calm.matches)await new Promise(r=>setTimeout(r,Math.max(0,1150-(performance.now()-ini))));if(n!==turnNo)return;raw=asList(q.o,v);hecha=[pr,Date.now()];if(q.month)for(const b of raw)b.x=1;keep.set(key,raw)}
   catch(e){if(n!==turnNo)return;const k=keep.get(key);
     if(!k){clearTimeout(slow);raw=list=[];$('res').innerHTML=oops(e,'again');$('again').onclick=explore;return}
     raw=k.v;stale='Sin conexión: precios guardados el '+new Date(k.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}
@@ -298,9 +319,9 @@ const LIM=i=>i%2?[5,29]:[0,24],corta=(x,i)=>x[0]>LIM(i)[0]||x[1]<LIM(i)[1],hay=h
 const cabeT=(t,h)=>!h||h.every((x,i)=>{let v=t[i];if(!corta(x,i)||v===undefined)return true;if(v===null)return false;if(i%2&&v<300)v+=1440;return v>=x[0]*60&&v<=x[1]*60}),tiempos=L=>L.flatMap(l=>[l.t1,l.t2]),cabeF=(f,h=misH())=>cabeT(tiempos(f.legs),h);
 const horTxt=([a,b],i)=>{const [m,M]=LIM(i),f=v=>v%24===1?'la 1':'las '+(v===24?24:v%24);return a>m?b<M?`de ${a%24||a} a ${b===24?24:b%24} h`:`desde ${f(a)} h`:b<M?`antes de ${f(b)} h`:'a cualquier hora'};
 /* Filtro de escalas: cuenta el trayecto que más tiene, ida o vuelta */
-const vale=n=>!S.esc||(S.esc==='2'?n>=2:n===+S.esc),valeF=f=>vale(Math.max(...f.legs.map(l=>l.esc)))&&cabeF(f);
-const esc=n=>n?n+(n===1?' escala':' escalas'):'Directo';
-const info=b=>esc(b.f.stops.length)+(b.f.min?', '+dur(b.f.min):'');
+const vale=n=>!S.esc||(S.esc==='2'?n>=2:n===+S.esc),valeW=w=>!S.tesc||S.esc==='0'||(w==null?false:S.tesc==='c'?w<=LARGA:w>LARGA),valeF=f=>vale(Math.max(...f.legs.map(l=>l.esc)))&&valeW(peor(f.legs))&&cabeF(f);
+const esc=(n,w)=>n?n+(n===1?' escala':' escalas')+(w==null?'':(w>LARGA?' larga':' corta')+(n>1?'s':'')):'Directo';
+const info=b=>esc(b.f.stops.length,b.w)+(b.f.min?', '+dur(b.f.min):'');
 function pickBar(){const b=list.find(x=>x.d===sel);
   $('pick').hidden=!b;
   if(!b)return;const k=notaB(b),m=NORM[b.d];
@@ -309,7 +330,7 @@ function pickBar(){const b=list.find(x=>x.d===sel);
 function results(){
   const L=list.filter(b=>S.view!=='list'||!S.max||b.f.p<=S.max);
   if(!L.some(b=>b.d===sel)){sel=L[0]?.d||'';pg=0}
-  if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${[S.fin?'Prueba otros días u horas de escapada':S.month?S.dias?'Prueba otro mes u otros días en destino':'Prueba otro mes':'Prueba otras fechas o más margen',S.max&&S.view==='list'&&'sube el precio máximo',(S.esc||misH())&&'quita algún filtro',S.off.length&&'enciende más continentes abajo',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
+  if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${[S.fin?'Prueba otros días u horas de escapada':S.month?S.dias?'Prueba otro mes u otros días en destino':'Prueba otro mes':'Prueba otras fechas o más margen',S.max&&S.view==='list'&&'sube el precio máximo',(S.esc||S.tesc||misH())&&'quita algún filtro',S.off.length&&'enciende más continentes abajo',S.no.length&&'restaura algún destino descartado',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
   else if(S.view==='list')$('res').innerHTML=L.map(b=>`<button class="dest ${b.d===sel?'on':''}" data-d="${b.d}"><b>${b.d}</b><span><span style="font-weight:600">${dot(zoneOf(b.d))}${C(b.d)}</span><br><span class="mut">${span(b.dep,b.ret)}. ${info(b)}</span></span><span class="pr"><b>${eur(b.f.p)}</b>${notaB(b)?`<span class="nota ${notaB(b)}">${notaB(b)==='n'?NOTA.n:pctB(b)}</span>`:''}</span></button>`).join('');
   else{pickBar();visual(L)}
   pickBar();
@@ -333,11 +354,11 @@ const title=(L,sub,lo,hi,sym,names)=>{const a=L[0].f.p,z=L.at(-1).f.p,[m,q,p]=ZB
 /* ---------- Burbujas: un grupo de precio cada vez, más grandes cuanto menos cuestan ---------- */
 const per=()=>Lv.length<=24?Lv.length:20,pages=()=>Math.ceil(Lv.length/per());
 /* Las burbujas se pintan en un lienzo: esferas de cristal con la luz arriba a la izquierda. El brillo resbala según dónde está cada una y hacia dónde va, y el texto se mueve un pelín al revés */
-const LZ=document.createElement('canvas'),X=LZ.getContext('2d'),VTA=Math.PI*2,rnd=Math.random,ra=n=>n.r*n.s*(n.gx||1);LZ.setAttribute('aria-hidden','true');G.append(LZ);
+const LZ=document.createElement('canvas');let X=LZ.getContext('2d');const VTA=Math.PI*2,rnd=Math.random,ra=n=>n.r*n.s*(n.gx||1);LZ.setAttribute('aria-hidden','true');G.append(LZ);
 let EX=[],AB=[],ESP=[],tp=0,nit=3,lento=0; // nit: nitidez; baja a 2 si el móvil no llega a unas 25 imágenes por segundo
 const mide=()=>{const w=G.clientWidth;if(!w)return;const k=Math.min(nit,devicePixelRatio||1)*w/WD,a=Math.round(WD*k),h=Math.round(BH*k);if(LZ.width!==a||LZ.height!==h){LZ.width=a;LZ.height=h}X.setTransform(k,0,0,k,0,0)};
 const osc=(c,q)=>'rgb('+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*q)).join()+')';
-function luz(n,k){const gi=n.me&&!calm.matches?tp/1000*2.1:0;const l=v=>Math.max(-.22,Math.min(.22,v*.006));let x=-.34-(n.x-WD/2)/WD*.6-l(n.vx||0),y=-.42-(n.y-BH/2)/BH*.48-l(n.vy||0);if(gi){x+=Math.sin(gi)*.24;y+=Math.cos(gi)*.14}const m=Math.hypot(x,y);if(m>.74){x*=.74/m;y*=.74/m}n.hx??=x;n.hy??=y;n.hx+=(x-n.hx)*k;n.hy+=(y-n.hy)*k}
+function luz(n,k){const gi=n.me&&!calm.matches?tp/1000*2.1:0;const l=v=>Math.max(-.22,Math.min(.22,v*.006));let x=-.34-IN.x*.3-(n.x-WD/2)/WD*.6-l(n.vx||0),y=-.42-IN.y*.3-(n.y-BH/2)/BH*.48-l(n.vy||0);if(gi){x+=Math.sin(gi)*.24;y+=Math.cos(gi)*.14}const m=Math.hypot(x,y);if(m>.74){x*=.74/m;y*=.74/m}n.hx??=x;n.hy??=y;n.hx+=(x-n.hx)*k;n.hy+=(y-n.hy)*k}
 const disco=(x,y,q)=>{X.beginPath();X.arc(x,y,Math.max(0,q),0,VTA)};
 function esfera(n,q){const c=n.c,hx=n.hx*q,hy=n.hy*q,an=Math.atan2(n.hy,n.hx);disco(0,0,q-.4);X.fillStyle='#18181B';X.fill();disco(0,0,q);
   if(n.me)X.fillStyle=c;else{const f=X.createRadialGradient(-hx*.25,-hy*.25,q*.1,0,0,q);f.addColorStop(0,c+'A8');f.addColorStop(.72,c+'D8');f.addColorStop(1,c);X.fillStyle=f}X.fill();
@@ -353,14 +374,15 @@ function pinta(n){const q=ra(n);if(q<.6)return;X.save();X.translate(n.x,n.y);if(
   if(n.pu){const p=n.pu.t/.6,a=n.pu.a-(n.g||0)*.01745;disco(0,0,q);X.clip();disco(Math.cos(a)*q*(1-p)*.6,Math.sin(a)*q*(1-p)*.6,q*(.45+p*1.1));X.globalAlpha=.32*(1-p);X.fillStyle=n.pu.c;X.fill()}X.restore()}
 const tiembla=(n,f,a)=>{if(f>(n.wb||0)){n.wb=f;n.wa=a;if(!n.wt)n.wt=0}};
 /* La que se va explota como una pompa: se abre un agujero, la película se recoge hacia el otro lado soltando gotas y el aire empuja a las vecinas */
-function explota(L,margen=.12){if(calm.matches||!L.length||!G.isConnected)return;for(const n of L){const q=n.r*Math.min(1,n.s);if(q<4)continue;const a=rnd()*VTA,o={n,q,a,t:-rnd()*margen,g:[]};n.wb=0;n.pu=null;
-    for(let k=0;k<22;k++){const d=rnd()*Math.PI,sg=rnd()<.5?1:-1;o.g.push({an:a+sg*d,t:.02+d/Math.PI*.17,v:50+rnd()*110,r:.6+rnd()*q*.035,l:.25+rnd()*.3,tg:sg*(20+rnd()*50)})}EX.push(o)}
+const gotas=(q,f=1)=>Array.from({length:22},()=>{const d=rnd()*Math.PI,sg=rnd()<.5?1:-1;return {d,sg,t:.02+d/Math.PI*.17,v:(50+rnd()*110)*f,r:.7+rnd()*q*.035,l:.25+rnd()*.3,tg:sg*(20+rnd()*50)*f}}); // cada gota sale del borde cuando el agujero pasa por su sitio
+function explota(L,margen=.12){if(calm.matches||!L.length||!G.isConnected)return;for(const n of L){const q=n.r*Math.min(1,n.s);if(q<4)continue;const a=rnd()*VTA,o={n,q,a,t:-rnd()*margen,g:gotas(q)};n.wb=0;n.pu=null;
+    EX.push(o)}
   if(!raf)efectos()}
 const empuja=(x,y,q)=>{for(const n of N){if(n.hold)continue;const dx=n.x-x,dy=n.y-y,m=Math.hypot(dx,dy)||1,f=32*Math.max(0,1-(m-q-n.r)/70)*Math.min(2,35/n.r);n.vx+=dx/m*f;n.vy+=dy/m*f;if(f>12)tiembla(n,.045,Math.atan2(dy,dx))}};
-function estalla(o,dt){const antes=o.t;o.t+=dt;const {n,q,t,a}=o;if(antes<.07&&t>=.07)empuja(n.x,n.y,q);if(t<=0){pinta(n);return true}const c=n.c==='#2F2F35'||n.c==='#000000'?'#77777F':n.c;X.save();X.translate(n.x,n.y);
-  if(t<.21){const p=t/.19,h=2.1*q*p**.8,bx=Math.cos(a)*q,by=Math.sin(a)*q;X.save();X.beginPath();X.rect(-q*2,-q*2,q*4,q*4);X.arc(bx,by,h,0,VTA,true);X.clip('evenodd');X.rotate((n.g||0)*.01745);esfera(n,q*(1+p*.03));if(p<.35)rotulo(n,q);X.restore();
+function estalla(o,dt){const antes=o.t;o.t+=dt;const {n,q,t,a}=o;if(!o.sola&&antes<.07&&t>=.07)empuja(n.x,n.y,q);if(t<=0){pinta(n);return true}const c=n.c==='#2F2F35'||n.c==='#000000'?'#77777F':n.c;X.save();X.translate(n.x,n.y);
+  if(t<.21){const p=t/.19,h=2.1*q*p**.8,bx=Math.cos(a)*q,by=Math.sin(a)*q;X.save();X.beginPath();X.rect(-q*2,-q*2,q*4,q*4);X.arc(bx,by,h,0,VTA,true);X.clip('evenodd');X.rotate((n.g||0)*.01745);esfera(n,q*(1+p*.03));if(p<.35&&n.t)rotulo(n,q);X.restore();
     X.save();disco(0,0,q);X.clip();disco(bx,by,h);X.strokeStyle='rgba(255,255,255,.85)';X.lineWidth=2.4;X.stroke();disco(bx,by,h+3);X.strokeStyle=c;X.lineWidth=5*(1-p*.4);X.globalAlpha=.9;X.stroke();X.restore()}
-  X.fillStyle=c;for(const b of o.g){const e=t-b.t;if(e<0||e>b.l)continue;const p=e/b.l,k=(1-Math.exp(-3.4*e))/3.4,d=q+b.v*k,tg=b.tg*k,z=b.r*(1-p*p),es=1+b.v*Math.exp(-3.4*e)*.004;X.globalAlpha=1-p**3;X.beginPath();X.ellipse(Math.cos(b.an)*d-Math.sin(b.an)*tg,Math.sin(b.an)*d+Math.cos(b.an)*tg,z*es,z/Math.sqrt(es),b.an,0,VTA);X.fill()}
+  X.fillStyle=c;for(const b of o.g){const e=t-b.t,an=a+b.sg*b.d;if(e<0||e>b.l)continue;const p=e/b.l,k=(1-Math.exp(-3.4*e))/3.4,d=q+b.v*k,tg=b.tg*k,z=b.r*(1-p*p),es=1+b.v*Math.exp(-3.4*e)*.004;X.globalAlpha=1-p**3;X.beginPath();X.ellipse(Math.cos(an)*d-Math.sin(an)*tg,Math.sin(an)*d+Math.cos(an)*tg,z*es,z/Math.sqrt(es),an,0,VTA);X.fill()}
   X.restore();return t<.8}
 /* Absorber: entre las dos se estira un puente, la pequeña entra y la grande engorda, tiembla y vuelve a su tamaño */
 function puente(a,qa,b,qb,col){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),mx=qa+qb+16;if(d<=Math.abs(qa-qb)+1||d>mx)return;let u1=0,u2=0;if(d<qa+qb){u1=Math.acos((qa*qa+d*d-qb*qb)/(2*qa*d));u2=Math.acos((qb*qb+d*d-qa*qa)/(2*qb*d))}
@@ -379,7 +401,7 @@ function absorbeTodas(L){const V=L.filter(n=>n.s>.3).sort((a,b)=>b.r0-a.r0),B=[]
   ESP.push(...B);if(!raf)efectos()}
 function alasNuevas(e){let m=null;for(const n of N){if(n.s<.85)continue;const d=Math.hypot(e.x-n.x,e.y-n.y)-n.r;if(!m||d<m.d)m={n,d}}if(!m)return;const q0=ra(e);Object.assign(e,{ab:m.n.b.d,at:0,q0,s:1,r:q0,gx:1,d0:Math.hypot(e.x-m.n.x,e.y-m.n.y),gg:1.12});ESP=ESP.filter(x=>x!==e);AB.push(e)}
 /* De las que se van, más o menos una de cada tres acaba dentro de una vecina mayor y las demás explotan. Si la mayor también se va, espera a tragarse a la pequeña y luego explota ella */
-function despide(L,k){if(calm.matches||!L.length||!G.isConnected)return;if(k<0)return explota(L);if(k>0)return absorbeTodas(L);const come=new Set(),dentro=new Set(),max=Math.max(1,Math.round(L.length*.35));
+function despide(L,k){if(calm.matches||!L.length||!G.isConnected)return;if(k<0)return explota(L);if(quitada){const q=L.filter(n=>n.b.d===quitada);if(q.length){explota(q,0);L=L.filter(n=>n.b.d!==quitada);if(!L.length)return}}if(k>0)return absorbeTodas(L);const come=new Set(),dentro=new Set(),max=Math.max(1,Math.round(L.length*.35));
   for(const a of [...L].sort(()=>rnd()-.5)){if(dentro.size>=max)break;if(come.has(a)||a.s<.9)continue;let m=null;
     for(const b of [...N.filter(n=>n.v),...L]){const q=b.r0;if(b===a||q<=a.r0*1.02||come.has(b)||dentro.has(b)||b.s<.5)continue;const d=Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r;if(d<50&&(!m||d<m.d))m={b,d}}
     if(!m)continue;const b=m.b,q0=a.r*a.s;come.add(b);dentro.add(a);Object.assign(a,{ab:b.b.d,at:-rnd()*.15,q0,d0:Math.hypot(a.x-b.x,a.y-b.y),gx:1,gg:Math.min(1.25,Math.sqrt(1+.75*(q0/b.r0)**2))});AB.push(a)}
@@ -388,7 +410,7 @@ function efectos(){raf=0;if(!G.isConnected||document.hidden){EX=[];AB=[];ESP=[];
 const put=()=>{const w=performance.now(),dt=Math.min(.04,(w-tp)/1000);if(w-tp<300&&nit>2&&(lento=Math.max(0,lento+(w-tp>40?1:-1)))>45)nit=2;tp=w;mide();X.clearRect(0,0,WD,BH);
   for(const n of [...N,...ESP,...AB]){luz(n,calm.matches?1:Math.min(1,dt*4));n.wb=n.wb>.002?n.wb*Math.exp(-dt*3.2):0;n.wt=n.wb?(n.wt||0)+dt*15:0;if(n.gx>1){n.gx+=(1-n.gx)*dt*1.1;if(n.gx<1.002)n.gx=1}if(n.pu&&(n.pu.t+=dt)>=.6)n.pu=null}
   const A=AB;AB=[];const sigue=A.filter(a=>absorbe(a,dt));AB.push(...sigue);const listas=ESP.filter(e=>!AB.some(a=>a.ab===e.b.d)&&!(e.pu&&e.pu.t<.25));for(const e of listas)if(e.sube&&N.length)alasNuevas(e);const fin=listas.filter(e=>!e.sube||!N.length);ESP=ESP.filter(e=>!fin.includes(e));explota(fin,0);const L=[...N,...ESP].sort((a,b)=>a.me-b.me);for(const n of L)pinta(n);const E=EX;EX=[];const quedan=E.filter(o=>estalla(o,dt));EX.push(...quedan)};
-document.fonts?.ready.then(()=>{if(!raf&&N.length&&G.isConnected)put()});addEventListener('resize',()=>{if(!raf&&N.length&&G.isConnected)put()});
+document.fonts?.ready.then(()=>{if(!raf&&N.length&&G.isConnected)put()});addEventListener('resize',()=>{if(!rafC&&CZ.length)cinta();if(!raf&&N.length&&G.isConnected)put()});
 const infla=x=>{x=Math.max(0,Math.min(1,x))-1;return 1+2.4*x**3+1.4*x*x};
 function bub(from){cancelAnimationFrame(raf);raf=-1;const vieja=new Map((G.isConnected?N:[]).map(n=>[n.b.d,n]));const n=per(),L=Lv.slice(pg*n,(pg+1)*n);
   const R=L.map((b,k)=>Math.max(Math.min(56,Math.max(...C(b.d).split(/[ -]/).map(q=>tw(q,'600 11.5px')))/1.8),52-24*(k/Math.max(1,L.length-1))**.7));
@@ -409,11 +431,23 @@ function skin(){for(const n of N){const z=zoneOf(n.b.d),[,f,k]=CONT[z]||SIN,q=no
     n.c=f==='#000000'&&!n.me?'#2F2F35':f;n.k=z==='oc'?'#fff':k;n.mk=MK[q]?[pctB(n.b),q]:null}} // las negras, algo agrisadas hasta que se eligen
 /* Gravedad cero: cada burbuja deriva por inercia, rebota con las demás y con los bordes (las grandes pesan más) y se inclina un poco. Una lanzada con el dedo se va frenando hasta la deriva normal.
    Se para si no se ve, con un panel abierto o si el móvil pide menos movimiento */
-function deriva(dt){for(const n of N){n.fa+=n.fv*dt;n.g+=(Math.sin(n.fa)*4-n.g)*Math.min(1,dt*1.5);if(n.hold)continue;
-    const v=Math.hypot(n.vx,n.vy)||.1,k=v>15?1-1.5*dt:v<7?1+1.2*dt:1;n.vx*=k;n.vy*=k;n.x+=n.vx*dt;n.y+=n.vy*dt;
-    const z=ra(n)+2;if((n.x<=z&&n.vx<0)||(n.x>=WD-z&&n.vx>0))n.vx*=-.95;if((n.y<=z&&n.vy<0)||(n.y>=BH-z&&n.vy>0))n.vy*=-.95}
+/* Inclinación: las burbujas se dejan caer despacio hacia donde se inclina el móvil. De lado cuenta desde la vertical; hacia delante o atrás, desde la postura en que lo sujetas, que se va aprendiendo poco a poco */
+const IN={x:0,y:0,b0:null,t:0,on:false};
+const gira=e=>{if(e.beta===null||e.gamma===null)return;const w=performance.now(),d=IN.t?Math.min(1,(w-IN.t)/1000):0;IN.t=w;const an=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;
+  let gx=e.gamma,gy=e.beta;if(Math.abs(gy)>90){gx=-gx;gy=Math.sign(gy)*180-gy}const lx=gx*Math.cos(an)+gy*Math.sin(an),ly=gy*Math.cos(an)-gx*Math.sin(an);IN.b0??=ly;IN.b0+=(ly-IN.b0)*Math.min(1,d/14);
+  const f=v=>Math.sign(v)*Math.min(1,Math.max(0,Math.abs(v)-3)/24),k=Math.min(1,d*6);IN.x+=(f(lx)-IN.x)*k;IN.y+=(f(ly-IN.b0)-IN.y)*k};
+/* En el iPhone el permiso solo se puede pedir con un toque. Devuelve '' si va bien o el motivo si no */
+async function inclina(){if(IN.on)return '';const D=window.DeviceOrientationEvent;if(!D)return 'Este dispositivo no dice cómo está inclinado.';
+  try{if(D.requestPermission&&await D.requestPermission()!=='granted')return 'El móvil no ha dado permiso. Cierra la app del todo, ábrela y vuelve a activarlo.'}catch{return 'Toca otra vez para dar permiso.'}
+  IN.on=true;IN.b0=null;IN.t=0;addEventListener('deviceorientation',gira);return ''}
+const quieto=()=>{removeEventListener('deviceorientation',gira);Object.assign(IN,{on:false,x:0,y:0})};
+if(S.incl&&!calm.matches){if(window.DeviceOrientationEvent?.requestPermission)document.addEventListener('click',()=>{if(S.incl)inclina()},{once:true});else inclina()}
+$('incl').checked=!!S.incl;$('incl').onchange=async e=>{const on=e.target.checked;$('inclt').textContent='';if(!on){S.incl=false;save();return quieto()}const m=calm.matches?'Tu móvil tiene activado «Reducir movimiento», así que las burbujas están quietas.':await inclina();S.incl=!m;e.target.checked=!m;save();$('inclt').textContent=m||'Listo. Inclina el móvil en Explorar.'};
+function deriva(dt){const pesa=Math.min(1,Math.hypot(IN.x,IN.y)*2),reb=-(.95-.6*pesa);for(const n of N){n.fa+=n.fv*dt;n.g+=(Math.sin(n.fa)*4-n.g)*Math.min(1,dt*1.5);if(n.hold)continue;
+    const v=Math.hypot(n.vx,n.vy)||.1,k=v>15||pesa>.1?1-1.5*dt:v<7?1+1.2*dt:1;n.vx=n.vx*k+IN.x*62*dt;n.vy=n.vy*k+IN.y*62*dt;n.x+=n.vx*dt;n.y+=n.vy*dt;
+    const z=ra(n)+2;if((n.x<=z&&n.vx<0)||(n.x>=WD-z&&n.vx>0))n.vx*=reb;if((n.y<=z&&n.vy<0)||(n.y>=BH-z&&n.vy>0))n.vy*=reb}
   for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||.1;if(m>ra(a)+ra(b)+3)continue;
-    const ux=dx/m,uy=dy/m,q=(a.hold?0:a.vx)*ux+(a.hold?0:a.vy)*uy-(b.hold?0:b.vx)*ux-(b.hold?0:b.vy)*uy;if(q<=0)continue;const ma=a.hold?0:1/a.r**2,mb=b.hold?0:1/b.r**2,p=1.9*q/(ma+mb||1);a.vx-=p*ma*ux;a.vy-=p*ma*uy;b.vx+=p*mb*ux;b.vy+=p*mb*uy;
+    const ux=dx/m,uy=dy/m,q=(a.hold?0:a.vx)*ux+(a.hold?0:a.vy)*uy-(b.hold?0:b.vx)*ux-(b.hold?0:b.vy)*uy;if(q<=0)continue;const ma=a.hold?0:1/a.r**2,mb=b.hold?0:1/b.r**2,p=(1.9-.7*pesa)*q/(ma+mb||1);a.vx-=p*ma*ux;a.vy-=p*ma*uy;b.vx+=p*mb*ux;b.vy+=p*mb*uy;
     if(q>25)for(const n of [a,b])tiembla(n,Math.min(.07,q/900),Math.atan2(uy,ux))}}
 function flota(){cancelAnimationFrame(raf);if(calm.matches||!N.length){raf=0;for(const n of N)n.s=1;put();return}
   let t0=performance.now();const paso=w=>{const dt=Math.min(.05,Math.max(0,w-t0)/1000);t0=w;if(document.hidden||S.view!=='bub'||$('v-explorar').hidden||!G.isConnected){raf=0;return}
@@ -425,9 +459,9 @@ const flip=k=>{const q=Math.max(0,Math.min(pages()-1,pg+k));if(q===pg)return;pg=
 
 function visual(L){if(!VI.isConnected)$('res').replaceChildren(VI);Lv=L;pg=Math.min(pg,pages()-1);
   const key=[pg,S.o,...L.map(b=>b.d+b.f.p+b.x)].join();if(drawn!==key){drawn=key;const w=G.clientWidth;BH=Math.round(Math.min(640,Math.max(300,(innerHeight-G.getBoundingClientRect().top-scrollY-document.querySelector('.abajo').offsetHeight-document.querySelector('nav').offsetHeight-4)*WD/w)));bub(0)}else{skin();if(!raf)flota()}}
-{let pin=null,dr=null;const pt=(X,Y)=>{const b=G.getBoundingClientRect(),k=WD/b.width;return [(X-b.left)*k,(Y-b.top)*k]},gap2=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),at=(x,y)=>N.find(n=>Math.hypot(n.x-x,n.y-y)<n.r);
+{let pin=null,dr=null,ult={};const pt=(X,Y)=>{const b=G.getBoundingClientRect(),k=WD/b.width;return [(X-b.left)*k,(Y-b.top)*k]},gap2=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),at=(x,y)=>N.find(n=>Math.hypot(n.x-x,n.y-y)<n.r);
 ZB.children[0].onclick=()=>flip(-1);ZB.children[2].onclick=()=>flip(1);
-G.onclick=e=>{e.stopPropagation();if(Date.now()<noClick)return;const [x,y]=pt(e.clientX,e.clientY);const n=at(x,y);if(n){sel=n.b.d;skin();settle();pickBar()}};
+G.onclick=e=>{e.stopPropagation();if(Date.now()<noClick)return;const [x,y]=pt(e.clientX,e.clientY);const w=Date.now();if(ult.d&&w-ult.t<380&&Math.hypot(x-ult.x,y-ult.y)<34&&N.some(n=>n.b.d===ult.d)){const d=ult.d;ult={};return descarta(d)}const n=at(x,y);ult=n?{d:n.b.d,t:w,x,y}:{};if(n){sel=n.b.d;skin();settle();pickBar()}};
 const start=(X,Y)=>{const [x,y]=pt(X,Y);const n=at(x,y);dr=n?{n,X,Y,mv:false}:null};
 const move=(X,Y)=>{if(!dr)return false;if(!dr.mv&&Math.hypot(X-dr.X,Y-dr.Y)<8)return false;
   if(!dr.mv&&Math.abs(Y-dr.Y)>Math.abs(X-dr.X)*1.2&&dr.touch){dr=null;return false} // en vertical se desplaza la página
@@ -445,18 +479,24 @@ $('pick').onclick=e=>{const b=e.target.closest('[data-fly]');if(b)openFlights(b.
 $('cont').onclick=e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;S.off=S.off.includes(z)?S.off.filter(k=>k!==z):[...S.off,z];save();conts();if(raw.length){pickList();results()}};
 $('exact').onchange=e=>{S.exact=e.target.checked;save();if(raw.length){pickList();results()}};
 /* Panel de filtros. Escalas distintas de «directos» y maleta se aplican sobre lo ya cargado; directos y horario piden una búsqueda nueva */
+/* Doble toque en una burbuja: explota y ese destino no vuelve a salir hasta que se restaura desde «descartados» */
+let quitada='';
+function descarta(d){const i=Lv.findIndex(b=>b.d===d),p=pg;S.no=[d,...S.no.filter(x=>x!==d)];save();pickList();pg=p;const v=(Lv[i+1]&&i+1<(p+1)*per()?Lv[i+1]:Lv[i-1])?.d||'';sel=v;quitada=d;form();results();quitada=''}
+const fuera=()=>{$('dnb').innerHTML=S.no.map(c=>`<div class="row desc"><span>${dot(zoneOf(c))} <b>${C(c)}</b> <span class="mut">${land(A[c]?.cc)||''}</span></span><button class="link" data-r="${c}" aria-label="Restaurar ${C(c)}">Restaurar</button></div>`).join('')};
+const repon=L=>{S.no=S.no.filter(c=>!L.includes(c));save();form();if(raw.length){pickList();results()}if(S.no.length)fuera();else $('dn').close()};
+$('dnb').onclick=e=>{const c=e.target.closest('[data-r]')?.dataset.r;if(c)repon([c])};$('todos').onclick=()=>repon([...S.no]);
 const firma=()=>S.direct+JSON.stringify(misH());
 function filtros(){const seg=(k,O,v)=>`<div class="seg">${Object.entries(O).sort((a,b)=>(a[0]!=='')-(b[0]!=='')).map(([x,t])=>`<button data-f="${k}" data-v="${x}" aria-pressed="${x===v}">${t}</button>`).join('')}</div>`,
     sl=i=>{const [a,b]=S.hor[i],n=HN()[i],[m,M]=LIM(i);return `<div class="hr"><div><span>${n}</span><b id="ht${i}">${horTxt(S.hor[i],i)}</b></div><div class="sl" style="${pista(a,b,i)}"><input type="range" min="${m}" max="${M}" value="${a}" data-h="${i}" data-l="0" aria-label="${n}, desde" ${a>m+12?'style="z-index:2"':''}><input type="range" min="${m}" max="${M}" value="${b}" data-h="${i}" data-l="1" aria-label="${n}, hasta"></div></div>`};
-  $('dfb').innerHTML=`<h4>Escalas</h4>${seg('esc',ESC,S.esc)}<h4>Maleta</h4>${seg('maleta',MAL,S.maleta)}<h3>Horario de la ida</h3>${sl(0)}${sl(1)}${S.ret||S.fin?`<h3>Horario de la vuelta</h3>${sl(2)}${sl(3)}`:''}<p class="mut">Hora local de cada ciudad.${S.fin?` Además, tu escapada pide ${S.hs?'salir desde las '+S.hs+' h':'salir a cualquier hora'} y volver ${S.hv?'desde las '+S.hv+' h':'a cualquier hora'}.`:''}</p>`}
+  $('dfb').innerHTML=`<h4>Escalas</h4>${seg('esc',ESC,S.esc)}<div id="tes"${S.esc==='0'?' hidden':''}><h4>Espera en la escala</h4>${seg('tesc',TES,S.tesc)}<p class="mut" style="margin-top:6px">Corta, hasta unas 4 horas. Es un cálculo aproximado.</p></div><h4>Maleta</h4>${seg('maleta',MAL,S.maleta)}<h3>Horario de la ida</h3>${sl(0)}${sl(1)}${S.ret||S.fin?`<h3>Horario de la vuelta</h3>${sl(2)}${sl(3)}`:''}<p class="mut">Hora local de cada ciudad.${S.fin?` Además, tu escapada pide ${S.hs?'salir desde las '+S.hs+' h':'salir a cualquier hora'} y volver ${S.hv?'desde las '+S.hv+' h':'a cualquier hora'}.`:''}</p>`}
 const pista=(a,b,i)=>`--a:${(a-LIM(i)[0])/24*100}%;--b:${(b-LIM(i)[0])/24*100}%`;
 let fir0='';$('filt').onclick=()=>{fir0=firma();filtros();$('df').showModal()};
 const aplica=()=>{save();form();if(firma()!==fir0||!raw.length)explore();else{pickList();results()}};
-$('dfb').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S[b.dataset.f]=b.dataset.v;S.direct=S.esc==='0';for(const x of b.parentElement.children)x.setAttribute('aria-pressed',x===b)};
+$('dfb').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S[b.dataset.f]=b.dataset.v;S.direct=S.esc==='0';$('tes').hidden=S.direct;for(const x of b.parentElement.children)x.setAttribute('aria-pressed',x===b)};
 $('dfb').oninput=e=>{const t=e.target;if(!t.dataset.h)return;const i=+t.dataset.h,x=S.hor[i],l=+t.dataset.l;let v=+t.value;v=l?Math.max(v,x[0]+1):Math.min(v,x[1]-1);t.value=v;x[l]=v;$('ht'+i).textContent=horTxt(x,i);const p=t.parentElement;p.style.cssText=pista(...x,i);p.firstElementChild.style.zIndex=x[0]>LIM(i)[0]+12?2:''};
-$('quita').onclick=()=>{S.esc='';S.direct=false;S.maleta='';S.hor=S.hor.map((_,i)=>[...LIM(i)]);filtros()};
+$('quita').onclick=()=>{S.esc='';S.tesc='';S.direct=false;S.maleta='';S.hor=S.hor.map((_,i)=>[...LIM(i)]);filtros()};
 $('df').onclose=aplica;
-$('act').onclick=e=>{const k=e.target.closest('[data-q]')?.dataset.q;if(!k)return;fir0=firma();if(k==='esc'){S.esc='';S.direct=false}else if(k==='mal')S.maleta='';else S.hor[+k[1]]=[...LIM(+k[1])];aplica()};
+$('act').onclick=e=>{const k=e.target.closest('[data-q]')?.dataset.q;if(!k)return;if(k==='no'){fuera();return $('dn').showModal()}fir0=firma();if(k==='esc'){S.esc='';S.direct=false}else if(k==='mal')S.maleta='';else if(k==='tes')S.tesc='';else S.hor[+k[1]]=[...LIM(+k[1])];aplica()};
 $('max').oninput=e=>{const v=+e.target.value;S.max=v>=CEIL?0:v;maxText();if(raw.length)results()};$('max').onchange=save;
 $('vs').onclick=e=>{const b=e.target.closest('[data-vw]');if(!b||b.dataset.vw===S.view)return;cancelAnimationFrame(raf);raf=0;S.view=b.dataset.vw;
   const i=list.findIndex(x=>x.d===sel);if(i>=0&&S.view==='bub')pg=Math.floor(i/(list.length<=24?list.length:20));save();form();if(raw.length)results()};
@@ -464,7 +504,7 @@ $('vs').onclick=e=>{const b=e.target.closest('[data-vw]');if(!b||b.dataset.vw===
 /* ---------- Vuelos a un destino ---------- */
 function openFlights(d){normales();if(S.fin){V={d,fin:escapa(S),ret:'x',len:-1,ex:raw.find(b=>b.d===d)?.r};go('vuelos');return}if(S.d&&S.month){V={d,mes:S.month,dias:S.dias,ret:S.ret,len:-1};go('vuelos');return}const b=list.find(x=>x.d===d);V=b&&!S.d?{d,c:b.dep,dep:b.dep,ret:b.ret,ex:b.r}:{d,c:S.dep,dep:S.dep,ret:S.ret};V.len=V.ret?gap(V.dep,V.ret):-1;go('vuelos')}
 const card=(f,long,when,ver)=>`<article class="fl"><div class="row"><h3>${when||[...new Set(f.legs.map(l=>airline(l.air)))].join(' y ')}</h3><strong>${eur(f.p)}</strong></div>
-${f.legs.map((l,i)=>`<div class="track" style="width:${l.min?Math.max(18,100*l.min/long):100}%">${'<i style="flex:1"></i>'.repeat(l.esc+1)}</div><div class="row"><span>${f.legs.length>1?(i?'Vuelta ':'Ida '):''}${hm(l.t1)}${l.t2!=null?' a '+hm(l.t2):''}${l.plus?(l.plus>0?' +':' ')+l.plus:''}</span><span>${esc(l.esc)}${l.min?', '+dur(l.min):''}</span></div>`).join('')}
+${f.legs.map((l,i)=>`<div class="track" style="width:${l.min?Math.max(18,100*l.min/long):100}%">${'<i style="flex:1"></i>'.repeat(l.esc+1)}</div><div class="row"><span>${f.legs.length>1?(i?'Vuelta ':'Ida '):''}${hm(l.t1)}${l.t2!=null?' a '+hm(l.t2):''}${l.plus?(l.plus>0?' +':' ')+l.plus:''}</span><span>${esc(l.esc,l.w)}${l.min?', '+dur(l.min):''}</span></div>`).join('')}
 <div class="mut">${[when&&[...new Set(f.legs.map(l=>airline(l.air)))].join(' y '),f.apart&&'Dos billetes por separado',f.e&&`Incluye unos ${eur(f.e)} de maleta`,f.web&&'En '+f.web,f.v&&'Visto el '+day(f.v)].filter(Boolean).join('. ')}</div>
 <div class="go">${f.links.filter(l=>/^\/[^\/]/.test(l[1])).map(l=>`<a href="https://www.aviasales.com${l[1].replace(/"/g,'%22')}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}${ver?`<a href="#vuelos" data-ver="${f.legs.map(l=>l.day).join()}">Ver estas fechas</a>`:''}</div></article>`;
 /* Google Flights: precios de ahora para unas fechas exactas. Solo al pulsar, porque las búsquedas gratuitas son limitadas */
@@ -481,9 +521,9 @@ function trend(h,n){const s=h.map(x=>x[1]),mn=Math.min(...s,n?n[0]:1e9),mx=Math.
   return `<svg viewBox="0 0 350 106" style="display:block;width:100%;height:auto" role="img" aria-label="Precio de los últimos ${h.length} días: de ${eur(s[0])} a ${eur(s.at(-1))}">${n?`<rect x="0" y="${y(n[1])}" width="350" height="${Math.max(2,y(n[0])-y(n[1]))}" rx="4" fill="var(--y)" opacity=".22"/>`:''}<path d="M${h.map((x,i)=>(4+i*340/(h.length-1)).toFixed(1)+' '+y(x[1]).toFixed(1)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/><circle cx="344" cy="${y(s.at(-1))}" r="5" fill="var(--ink)"/><text x="0" y="102" font-size="13" fill="var(--mut)">${dd(h[0][0])}</text><text x="350" y="102" font-size="13" fill="var(--mut)" text-anchor="end">Hoy</text></svg>`}
 function gflights(o,d,dep,ret,url){
   const el=$('gf'),q=gq(o,d,dep,ret),q2={o,d,ida:dep,vuelta:ret,directo:S.direct?1:0},de=(p,x)=>{const m=MEM[p+'?'+new URLSearchParams(x)];return m&&Date.now()-m.t<HALF?m.r:null};if(!el)return;
-  const show=(g,k)=>{const F=[...(g?.vuelos||[]).map(f=>({...f,rt:!!ret})),...(k?.vuelos||[]).filter(f=>f.tramos.every(l=>l.t1&&l.t2)).map(f=>({...f,sky:1}))].filter(f=>vale(escalasDe(f))&&cabeT((f.sky?f.tramos:[{t1:f.tramos[0].t1,t2:f.tramos.at(-1).t2}]).flatMap(l=>[l.t1,l.t2].map(x=>+x.slice(11,13)*60+ +x.slice(14,16))),misH())).map(conA).sort((a,b)=>S.sort==='p'?a.p-b.p:total(a)/(a.sky?a.tramos.length:1)-total(b)/(b.sky?b.tramos.length:1)),
+  const show=(g,k)=>{const F=[...(g?.vuelos||[]).map(f=>({...f,rt:!!ret})),...(k?.vuelos||[]).filter(f=>f.tramos.every(l=>l.t1&&l.t2)).map(f=>({...f,sky:1}))].filter(f=>vale(escalasDe(f))&&valeW(f.sky?peor(f.tramos.map((l,i)=>({esc:l.esc,w:i?espera(d,o,l.min,l.esc):espera(o,d,l.min,l.esc)}))):Math.max(0,...f.escalas.map(e=>e.min)))&&cabeT((f.sky?f.tramos:[{t1:f.tramos[0].t1,t2:f.tramos.at(-1).t2}]).flatMap(l=>[l.t1,l.t2].map(x=>+x.slice(11,13)*60+ +x.slice(14,16))),misH())).map(conA).sort((a,b)=>S.sort==='p'?a.p-b.p:total(a)/(a.sky?a.tramos.length:1)-total(b)/(b.sky?b.tramos.length:1)),
       long=Math.max(1,...F.flatMap(f=>f.sky?f.tramos.map(l=>l.min):[f.min])),lv={low:'Está más bajo de lo normal.',typical:'Es un precio normal.',high:'Está más alto de lo normal.'}[g?.nivel],n=g?.normal,falta=!g?'Google Flights':!k?'Skyscanner':'';
-    el.innerHTML=`<div class="pad" style="padding-bottom:12px;gap:8px"><h2>Precios de ahora</h2>${lv||n?`<p>${lv||''}${n?` Lo habitual es entre ${eur(n[0])} y ${eur(n[1])}.`:''}</p>`:''}${g?.historia.length>2?trend(g.historia,n):''}${F.length?'':`<p>No hay vuelos para estas fechas${S.esc||misH()?' con esos filtros':''}.</p>`}<p class="mut">Mirado a las ${new Date((g||k).t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}${falta?`. ${falta} no ha respondido`:''}.</p></div>
+    el.innerHTML=`<div class="pad" style="padding-bottom:12px;gap:8px"><h2>Precios de ahora</h2>${lv||n?`<p>${lv||''}${n?` Lo habitual es entre ${eur(n[0])} y ${eur(n[1])}.`:''}</p>`:''}${g?.historia.length>2?trend(g.historia,n):''}${F.length?'':`<p>No hay vuelos para estas fechas${S.esc||S.tesc||misH()?' con esos filtros':''}.</p>`}<p class="mut">Mirado a las ${new Date((g||k).t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}${falta?`. ${falta} no ha respondido`:''}.</p></div>
 ${F.slice(0,8).map(f=>gcard(f,long)).join('')}${F.length>8?`<details><summary>Ver ${F.length-8} más</summary>${F.slice(8).map(f=>gcard(f,long)).join('')}</details>`:''}<h2 style="padding:18px 16px 10px;border-top:2px solid var(--ink)">Vistos estos días</h2>`};
   const g0=de('/google',q),k0=de('/skyscanner',q2);if(g0||k0)return show(g0,k0);
   el.innerHTML=`<div class="pad" style="padding-block:4px 14px;gap:8px"><button class="btn w" id="gfb">Ver precios de ahora</button><p class="mut" id="gft" role="status">Los busca en Google Flights y Skyscanner para tus fechas: ${span(dep,ret)}.</p></div>`;
@@ -560,7 +600,7 @@ $('v-avisos').addEventListener('click',e=>{const el=e.target.closest('[data-id]'
 $('v-avisos').addEventListener('change',e=>{const el=e.target.closest('[data-id]');if(!el)return;const a=S.alerts.find(x=>x.id===el.dataset.id);
   if(e.target.dataset.k)a.on[e.target.dataset.k]=e.target.checked;
   if('lim' in e.target.dataset){a.limit=Math.max(1,Math.round(+e.target.value)||a.limit);save();avisos();return}save()});
-$('wipe').onclick=()=>{try{localStorage.removeItem(KEY);localStorage.removeItem('vuelos-ult')}catch{}load();sel='';$('wiped').textContent='Borrado.'};
+$('wipe').onclick=()=>{const no=S.no;try{localStorage.removeItem(KEY);localStorage.removeItem('vuelos-ult')}catch{}load();S.no=no;save();sel='';quieto();$('incl').checked=false;$('wiped').textContent='Borrado.'};
 
 /* ---------- Elegir ciudad y fechas ---------- */
 let which='o';const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -639,7 +679,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 function go(v){if(v==='vuelos'&&!V)v='explorar';
   for(const x of ['explorar','vuelos','avisos','cuenta'])$('v-'+x).hidden=x!==v;
   for(const b of document.querySelectorAll('nav button'))b.dataset.go===(v==='vuelos'?'explorar':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  ({explorar:explore,vuelos,avisos})[v]?.();if(v==='cuenta')$('wiped').textContent=$('chkt').textContent='';
+  ({explorar:vuelve,vuelos,avisos})[v]?.();if(v==='cuenta')$('wiped').textContent=$('chkt').textContent='';
   if(location.hash!=='#'+v)location.hash=v;scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-go]');if(b){if(b.dataset.go==='explorar'&&S.d){S.d='';save()}go(b.dataset.go)}};
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(!$('v-explorar').hidden&&raw.length)results()});
