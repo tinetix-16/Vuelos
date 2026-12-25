@@ -1,5 +1,6 @@
 // Intermediario de Vuelos (Cloudflare Worker): lee precios de Aviasales sin enseñar la clave.
 // La clave NO va aquí: se guarda en Cloudflare como secreto con el nombre TRAVELPAYOUTS_TOKEN.
+import * as avisos from './avisos.js';
 const API = 'https://api.travelpayouts.com/aviasales/v3/';
 const WEBS = ['https://tinetix-16.github.io'];
 const DIA = 864e5;
@@ -214,14 +215,17 @@ function leer(u) {
 }
 
 export default {
-  async scheduled(ev, env) { await madrugada(env); },
+  // De 4 a 5 (hora UTC), los precios normales; de 6 a 7, los avisos al móvil
+  async scheduled(ev, env) { await (new Date(ev.scheduledTime).getUTCHours() < 6 ? madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, varias, cabe, mas, mes, sigue, hoy, dias })); },
   async fetch(req, env) {
     const u = new URL(req.url), origen = req.headers.get('Origin'), cab = { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin', 'Cache-Control': 'no-store' };
     if (WEBS.includes(origen)) cab['Access-Control-Allow-Origin'] = origen;
     const out = (x, s = 200) => new Response(JSON.stringify(x), { status: s, headers: cab });
     if (origen && !WEBS.includes(origen)) return out({ error: 'Web no permitida' }, 403);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cab });
+    if (req.method === 'POST' && u.pathname === '/movil' && origen) return avisos.movil(req, env).then(r => out(...r), () => out({ error: 'No se han podido guardar los avisos' }, 500));
     if (req.method !== 'GET') return out({ error: 'Solo lectura' }, 405);
+    if (u.pathname === '/clave') return out(await avisos.clave(env));
     if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
     if (!env.TRAVELPAYOUTS_TOKEN) return out({ error: 'Falta guardar la clave TRAVELPAYOUTS_TOKEN en Cloudflare' }, 500);
     try {

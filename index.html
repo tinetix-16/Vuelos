@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.25 · 2026-12-25 08:00">
+<meta name="app-version" content="v0.26 · 2026-12-25 08:30">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -114,14 +114,15 @@ details summary{padding:12px 16px;font-weight:700;cursor:pointer;border-top:1px 
 .globos{position:relative}.globos canvas{display:block;width:100%;pointer-events:none}.gb{position:absolute;inset:0}.gb button{position:absolute;border:0;border-radius:50%;background:none;padding:0}
 .carta{margin:0 12px 12px;padding:14px 18px;border-radius:24px;background:var(--card);display:grid;gap:4px}.carta h2{font-size:18px}.carta .btn{border-radius:25px;padding-top:3px}.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.dos .btn{font-size:15px;min-height:46px;padding:3px 8px 0;border-radius:23px}.carta .btn.w{margin-top:8px}
 </style>
-<section id="v-paises" hidden><div class="top"><h1>Mis países</h1><p id="paisn"></p></div>
+<section id="v-paises" hidden><div class="top"><h1>Mis sitios</h1><p id="paisn"></p></div>
 <div class="seg" id="paist" style="margin:12px 12px 4px"><button data-t="e" style="flex:1">Ya he estado</button><button data-t="n" style="flex:1">No me interesa</button></div>
 <div class="globos" id="paisg"></div><div class="carta" id="paisc"></div></section>
 <section id="v-cuenta" hidden>
 <div class="top"><h1>Mi cuenta</h1></div>
 <div class="pad"><h2>Todavía sin sesión</h2>
-<p>De momento, tus búsquedas y avisos se guardan solo en este navegador. Más adelante podrás entrar con Google y verlos en cualquier móvil.</p>
+<p>De momento, todo se guarda solo en este navegador. Los avisos, si los activas en el móvil, también en el servidor que los manda. Más adelante podrás entrar con Google y verlos en cualquier móvil.</p>
 <button class="btn" id="wipe">Borrar mis búsquedas y avisos</button><p class="mut" id="wiped" role="status"></p>
+<h2>Avisos al móvil</h2><div id="avc" style="display:grid;gap:10px"></div>
 <h2>Burbujas</h2><label class="chk" style="white-space:normal"><input type="checkbox" id="incl">Mover al inclinar el móvil</label><p class="mut" id="inclt" role="status"></p>
 <h2>Versión <span id="ver"></span></h2><p>La app se actualiza sola cuando hay una versión nueva. Los precios son reales, de Aviasales y Google Flights.</p>
 <button class="btn y" id="chk">Buscar actualización</button><p class="mut" id="chkt" role="status"></p></div>
@@ -141,7 +142,7 @@ dialog::backdrop{background:rgba(27,27,31,.55)}
 .meses{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:8px}.meses button{border:2px solid var(--line);border-radius:6px;background:none;min-height:54px;font-weight:700;font-size:16px;line-height:1.15;padding:0}.meses.t{grid-template-columns:repeat(3,1fr);margin:0 0 7px}.meses.t button{min-height:42px}#finb h3{margin:4px 0 7px}#finb select{width:100%;height:44px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:16px;font-weight:600;padding:0 10px;margin-bottom:12px}#finb p{margin-bottom:12px}.meses.d{grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}.meses.d button{min-height:40px;font-size:15px}.meses.d button:first-child{grid-column:1/-1}.meses span{display:block;font-size:13px;font-weight:500;color:var(--mut)}.meses [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.meses [aria-pressed=true] span{color:inherit}
 .dl .seg{margin:6px 0 16px}.dl .seg button{flex:1;padding:0 4px}
 </style>
-<nav aria-label="Secciones"><button data-go="explorar">Explorar</button><button data-go="avisos">Avisos</button><button data-go="paises">Mis países</button><button data-go="cuenta">Mi cuenta</button></nav>
+<nav aria-label="Secciones"><button data-go="explorar">Explorar</button><button data-go="avisos">Avisos</button><button data-go="paises">Mis sitios</button><button data-go="cuenta">Mi cuenta</button></nav>
 </div>
 
 <dialog id="dc" aria-labelledby="dct"><div class="dl"><div class="row"><h2 id="dct"></h2><button class="link" data-close>Cerrar</button></div>
@@ -262,12 +263,13 @@ async function normales(){const k=S.o+(S.ret||S.fin?1:0);if(k===normK)return;NOR
 
 /* ---------- Estado ---------- */
 const KEY='vuelos1';let S;
-const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,esc:'',tesc:'',max:0,month:'',dias:'',maleta:'',fin:'',sal:5,hs:17,vue:0,hv:18,hor:[[0,24],[5,29],[0,24],[5,29]],view:'bub',sort:'p',exact:false,off:[],vis:{},alerts:[]}};
+const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,esc:'',tesc:'',max:0,month:'',dias:'',maleta:'',fin:'',sal:5,hs:17,vue:0,hv:18,hor:[[0,24],[5,29],[0,24],[5,29]],view:'bub',sort:'p',exact:false,off:[],vis:{},movil:'',alerts:[]}};
 const load=()=>{S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x)Object.assign(S,x);if(x?.direct&&x.esc==null)S.esc='0'}catch{}S.direct=S.esc==='0';for(const c of S.no||[])S.vis['c:'+c]='e';delete S.no; // antes solo se descartaban ciudades
   const old={CDG:'PAR',LHR:'LON',FCO:'ROM',MXP:'MIL',KEF:'REK',ARN:'STO',TFN:'TCI',NRT:'TYO',ICN:'SEL',PEK:'BJS',JFK:'NYC',YUL:'YMQ',GRU:'SAO',EZE:'BUE',DSS:'DKR'},cv=c=>old[c]||c; // antes se guardaban aeropuertos; ahora, ciudades
   if(S.view!=='list')S.view='bub';S.o=cv(S.o);S.d=cv(S.d);for(const a of S.alerts){a.o=cv(a.o);a.d=cv(a.d);a.h||=[]}
   if(S.dep<today){const f=fresh();S.dep=f.dep;S.ret=S.ret&&f.ret}if(S.off.includes('am'))S.off=[...S.off.filter(k=>k!=='am'),'na','sa'];if(S.month<today.slice(0,7))S.month='';S.alerts=S.alerts.filter(a=>a.month?a.month>=today.slice(0,7):a.fin||a.dep>=today)};
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let hS='',tS=0;const huella=()=>JSON.stringify(S.alerts.map(({h,...a})=>a)); // lo último que se ha mandado al servidor de avisos
+const guarda=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}},save=()=>{guarda();if(S.movil&&huella()!==hS){clearTimeout(tS);tS=setTimeout(()=>sincro().catch(()=>{}),1500)}};
 load();
 let sel='',list=[],V=null,openA='';
 
@@ -284,7 +286,7 @@ const TES={'':'Da igual',c:'Corta',l:'Larga'},ESC={'':'Todas','0':'Directos','1'
 const puestos=()=>[S.esc&&['esc',S.esc==='2'?'2 o más escalas':ESC[S.esc]],S.tesc&&S.esc!=='0'&&['tes',S.tesc==='c'?'Escala corta':'Escala larga'],S.maleta&&['mal','Con '+(S.maleta==='c'?'maleta de cabina':'maleta en bodega')],...S.hor.map((x,i)=>corta(x,i)&&(i<2||S.ret||S.fin)&&['h'+i,HC[i]+' '+horTxt(x,i)])].filter(Boolean);
 const maxText=()=>$('maxt').textContent=S.max?eur(S.max):'Sin límite';
 let turnNo=0,raw=[],stale='';
-const oculto=d=>S.vis['c:'+d]||S.vis[A[d]?.cc]; // «Mis países»: e, ya he estado; n, no me interesa. Clave: país (IT) o ciudad suelta (c:ROM)
+const oculto=d=>S.vis['c:'+d]||S.vis[A[d]?.cc]; // «Mis sitios»: e, ya he estado; n, no me interesa. Clave: país (IT) o ciudad suelta (c:ROM)
 const pickList=()=>{list=raw.filter(b=>vale(b.f.stops.length)&&valeW(b.w)&&(!b.t||cabeT(b.t,misH()))&&(b.x||!S.exact||libre())&&!oculto(b.d)&&!S.off.includes(zoneOf(b.d))&&(!S.off.length||zoneOf(b.d)!=='x')).map(b=>{const e=fee(b.air,b.f.min)+(b.ret?fee(b.airV,b.minV):0);return e?{...b,f:{...b.f,p:b.f.p+e,e}}:b}).sort((a,b)=>a.f.p-b.f.p);pg=0;sel=''};
 /* Continentes: todos encendidos de entrada; al apagar uno, sus destinos se van y los rangos de precio se recalculan */
 /* Son burbujas quietas: al tocar una explota y queda su hueco; al tocarla otra vez se infla */
@@ -297,11 +299,12 @@ const conts=()=>{const el=$('cont');if(!CZ.length){el.innerHTML=Object.entries(C
 const letra=(L,q,c,b,mx=.46)=>{const f=Math.min(q*mx,q*1.5/L.length,...L.map(t=>q*1.52/(tw(t,'700 100px')||1)*100)),h=f*1.02;X.fillStyle=c;X.textAlign='center';X.font='700 '+f+'px'+FT;L.forEach((t,i)=>X.fillText(t,-(b.hx||0)*q*.06,q*.05+f*.34+(i-(L.length-1)/2)*h))};
 const parte=t=>{const w=t.split(' ');let m=null;for(let a=1;a<=w.length;a++)for(let b=a;b<=w.length;b++){const L=[w.slice(0,a),w.slice(a,b),w.slice(b)].map(x=>x.join(' ')).filter(Boolean),f=Math.min(1/L.length*1.1,...L.map(x=>1.5/tw(x,'700 100px')*100));if(!m||f>m.f+.001)m={f,L}}return m.L};
 const enLienzo=(cv,an,w,H,fn)=>{const k=Math.min(3,devicePixelRatio||1)*an/w,g=cv.getContext('2d'),X0=X,a=Math.round(w*k),b=Math.round(H*k);if(cv.width!==a||cv.height!==b){cv.width=a;cv.height=b}g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,w,H);X=g;try{fn()}finally{X=X0}};
-/* Grupo de burbujas flotando en su sitio, para «Mis países» y «Mis avisos». Cada una: {id, r (tamaño relativo), c, k, solo:[líneas] o pr y nombre} */
+/* Grupo de burbujas flotando en su sitio, para «Mis sitios» y «Mis avisos». Cada una: {id, r (tamaño relativo), c, k, solo:[líneas] o pr y nombre} */
 function globos(el,toca){const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');el.append(cv);const caja=document.createElement('div');caja.className='gb';el.append(caja);let N=[],E=[],H=300,raf=0,t0=0;
-  const pon=(L,elegida,alto)=>{const old=new Map(N.map(n=>[n.id,n]));H=alto;const A2=L.reduce((s,x)=>s+Math.PI*(x.r+.06)**2,0),f=Math.min(82,Math.sqrt(.52*WD*H/(A2||1)));
+  const pon=(L,elegida,alto)=>{const old=new Map(N.map(n=>[n.id,n]));H=alto;const A2=L.reduce((s,x)=>s+Math.PI*(x.r+.06)**2,0),f=Math.min(82,(H/2-12)/Math.max(...L.map(x=>x.r),1),Math.sqrt(.52*WD*H/(A2||1)));
     N=L.map((x,i)=>{const v=old.get(x.id),q=26*Math.sqrt(i),r=x.r*f;old.delete(x.id);return {...x,r,r0:r,x:v?v.x:195+q*Math.cos(i*2.4),y:v?v.y:H/2+q*Math.sin(i*2.4)*.9,s:v?1:0,w:v?0:.05+i*.035,e:v?9:0,fa:rnd()*VTA,g:0,gx:1,wb:0,hx:v?.hx,hy:v?.hy,me:x.id===elegida,b:{d:x.id},t:x.pr?encaja(x.pr,x.nom,r):null}});
-    for(let k=0;k<700;k++){for(const n of N){n.x+=(195-n.x)*.004;n.y+=(H/2-n.y)*.004}for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||.1,o=a.r+b.r+7-m;if(o>0){const u=dx/m*o/2,v=dy/m*o/2;a.x-=u;a.y-=v;b.x+=u;b.y+=v}}for(const n of N){const z=n.r+7;n.x=Math.min(WD-z,Math.max(z,n.x));n.y=Math.min(H-z,Math.max(z,n.y))}}
+    const reparte=()=>{for(let k=0;k<700;k++){for(const n of N){n.x+=(195-n.x)*.004;n.y+=(H/2-n.y)*.004}for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||.1,o=a.r+b.r+7-m;if(o>0){const u=dx/m*o/2,v=dy/m*o/2;a.x-=u;a.y-=v;b.x+=u;b.y+=v}}for(const n of N){const z=n.r+7;n.x=Math.min(WD-z,Math.max(z,n.x));n.y=Math.min(H-z,Math.max(z,n.y))}}};reparte();
+    if(N.some((a,i)=>N.some((b,j)=>j>i&&Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r))){N.forEach((n,i)=>{n.x=WD*(i+.5)/N.length;n.y=H/2+(i%2?1:-1)*H*.18});reparte()} // si alguna ha quedado encima de otra, se vuelven a colocar
     if(!calm.matches)for(const n of old.values())E.push({n:{...n,g:0},q:n.r,a:rnd()*VTA,t:.001,sola:1,g:gotas(n.r)});
     caja.innerHTML=N.map(n=>`<button data-g="${n.id}" aria-pressed="${n.me}" aria-label="${safe(n.nombre)}" style="left:${(n.x-n.r)/WD*100}%;top:${(n.y-n.r)/H*100}%;width:${n.r*2/WD*100}%;height:${n.r*2/H*100}%"></button>`).join('');cv.style.aspectRatio=WD+'/'+H;
     if(!raf){t0=performance.now();pinta1()}};
@@ -347,7 +350,7 @@ function pickBar(){const b=list.find(x=>x.d===sel);
 function results(){
   const L=list.filter(b=>S.view!=='list'||!S.max||b.f.p<=S.max);
   if(!L.some(b=>b.d===sel)){sel=L[0]?.d||'';pg=0}
-  if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${[S.fin?'Prueba otros días u horas de escapada':S.month?S.dias?'Prueba otro mes u otros días en destino':'Prueba otro mes':'Prueba otras fechas o más margen',S.max&&S.view==='list'&&'sube el precio máximo',(S.esc||S.tesc||misH())&&'quita algún filtro',S.off.length&&'enciende más continentes abajo',Object.keys(S.vis).length&&'recupera alguno de «Mis países»',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
+  if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No hay precios con estos filtros</h2><p>${[S.fin?'Prueba otros días u horas de escapada':S.month?S.dias?'Prueba otro mes u otros días en destino':'Prueba otro mes':'Prueba otras fechas o más margen',S.max&&S.view==='list'&&'sube el precio máximo',(S.esc||S.tesc||misH())&&'quita algún filtro',S.off.length&&'enciende más continentes abajo',Object.keys(S.vis).length&&'recupera alguno de «Mis sitios»',S.exact&&'quita «Mis fechas»'].filter(Boolean).join(', ')}.</p></div>`}
   else if(S.view==='list')$('res').innerHTML=L.map(b=>`<button class="dest ${b.d===sel?'on':''}" data-d="${b.d}"><b>${b.d}</b><span><span style="font-weight:600">${dot(zoneOf(b.d))}${C(b.d)}</span><br><span class="mut">${span(b.dep,b.ret)}. ${info(b)}</span></span><span class="pr"><b>${eur(b.f.p)}</b>${notaB(b)?`<span class="nota ${notaB(b)}">${notaB(b)==='n'?NOTA.n:pctB(b)}</span>`:''}</span></button>`).join('');
   else{pickBar();visual(L)}
   pickBar();
@@ -502,20 +505,20 @@ $('pick').onclick=e=>{const u=e.target.closest('[data-u]')?.dataset.u;if(u)retur
 $('cont').onclick=e=>{const z=e.target.closest('[data-z]')?.dataset.z;if(!z)return;ultimo=null;S.off=S.off.includes(z)?S.off.filter(k=>k!==z):[...S.off,z];save();conts();if(raw.length){pickList();results()}};
 $('exact').onchange=e=>{S.exact=e.target.checked;save();if(raw.length){pickList();results()}};
 /* Panel de filtros. Escalas distintas de «directos» y maleta se aplican sobre lo ya cargado; directos y horario piden una búsqueda nueva */
-/* Doble toque en una burbuja: explota ese destino y todos los de su país, que pasan a «Mis países». En el panel de abajo se puede deshacer, dejarlo en esa ciudad o decir que no interesa */
+/* Doble toque en una burbuja: explota ese destino, y solo ese, y pasa a «Mis sitios». En el panel de abajo se puede deshacer, extender a todo el país o decir que no interesa */
 let quitada=null,ultimo=null,sucio=false;
-function descarta(d){const i=Lv.findIndex(b=>b.d===d),cc=A[d]?.cc,k=cc||'c:'+d;S.vis[k]='e';ultimo={k,d,cc};quitada=new Set(Lv.filter(b=>oculto(b.d)).map(b=>b.d));const q=Lv.slice(i+1).concat(Lv.slice(0,i).reverse()).find(b=>!quitada.has(b.d));cambia(q?.d);quitada=null}
+function descarta(d){const i=Lv.findIndex(b=>b.d===d),cc=A[d]?.cc,k='c:'+d;S.vis[k]='e';ultimo={k,d,cc};quitada=new Set(Lv.filter(b=>oculto(b.d)).map(b=>b.d));const q=Lv.slice(i+1).concat(Lv.slice(0,i).reverse()).find(b=>!quitada.has(b.d));cambia(q?.d);quitada=null}
 function cambia(d=sel){const p=pg;save();pickList();pg=p;sel=d||'';form();results()}
-const deshaz=u=>{const {k,d}=ultimo;if(u==='n')S.vis[k]='n';else{delete S.vis[k];if(u==='c')S.vis['c:'+d]='e'}ultimo=u==='x'?null:{...ultimo,k:u==='c'?'c:'+d:k};cambia()};
-const barra=()=>{const {k,d,cc}=ultimo,n=k===cc?land(cc):C(d);return `<div><h2>${n} <span class="nota">${S.vis[k]==='n'?'No interesa':'Visitado'}</span></h2><p class="lk">${S.vis[k]==='n'?'':'<button class="link" data-u="n">No me interesa</button>'}${k===cc?`<button class="link" data-u="c">Solo ${C(d)}</button>`:''}</p></div><button class="btn y" data-u="x">Deshacer</button>`};
+const deshaz=u=>{const {k,d}=ultimo;if(u==='n')S.vis[k]='n';else{const t=S.vis[k];delete S.vis[k];if(u==='c')S.vis['c:'+d]=t;if(u==='p')S.vis[ultimo.cc]=t}if(u==='p')quitada=new Set(Lv.filter(b=>oculto(b.d)).map(b=>b.d));ultimo=u==='x'?null:{...ultimo,k:u==='c'?'c:'+d:u==='p'?ultimo.cc:k};cambia();quitada=null};
+const barra=()=>{const {k,d,cc}=ultimo,n=k===cc?land(cc):C(d);return `<div><h2>${n} <span class="nota">${S.vis[k]==='n'?'No interesa':'Visitado'}</span></h2><p class="lk">${S.vis[k]==='n'?'':'<button class="link" data-u="n">No me interesa</button>'}${k===cc?`<button class="link" data-u="c">Solo ${C(d)}</button>`:cc?`<button class="link" data-u="p">Todo ${land(cc)}</button>`:''}</p></div><button class="btn y" data-u="x">Deshacer</button>`};
 let tipoP='e',selP='',GP=null;
-function paises(){const K=Object.keys(S.vis),n=K.filter(k=>!k.startsWith('c:')&&S.vis[k]==='e').length,L=K.filter(k=>S.vis[k]===tipoP),ciu=k=>k.startsWith('c:')?k.slice(2):'',nom=k=>ciu(k)?C(ciu(k)):land(k);if(!L.includes(selP))selP='';
-  $('paisn').textContent=n?`Has estado en ${n} ${n===1?'país':'países'}`:'Los que marques no saldrán en tus búsquedas';
+function paises(){const K=Object.keys(S.vis),E=K.filter(k=>S.vis[k]==='e'),nc=E.filter(k=>k.startsWith('c:')).length,np=E.length-nc,L=K.filter(k=>S.vis[k]===tipoP),ciu=k=>k.startsWith('c:')?k.slice(2):'',nom=k=>ciu(k)?C(ciu(k)):land(k);if(!L.includes(selP))selP='';
+  $('paisn').textContent=E.length?'Has estado en '+[nc&&nc+(nc===1?' ciudad':' ciudades'),np&&np+(np===1?' país':' países')].filter(Boolean).join(' y '):'Los que marques no saldrán en tus búsquedas';
   for(const b of $('paist').children)b.setAttribute('aria-pressed',b.dataset.t===tipoP);
   GP??=globos($('paisg'),id=>{selP=selP===id?'':id;paises()});
-  GP.pon(L.map(k=>{const z=ciu(k)?zoneOf(ciu(k)):PAIS[k]||'na',[,c,i]=CONT[z]||SIN;return {id:k,nombre:nom(k),solo:parte(nom(k)),mx:.42,r:(ciu(k)?.62:.8)+Math.min(.2,nom(k).length*.014),c:c==='#000000'?'#2F2F35':c,k:z==='oc'?'#fff':i}}),selP,L.length?Math.max(300,innerHeight-$('paisg').getBoundingClientRect().top-scrollY-190):130);
-  $('paisc').innerHTML=selP?`<h2>${nom(selP)}</h2><p class="mut">${ciu(selP)?'Solo esta ciudad. ':''}No sale en tus búsquedas.</p><div class="dos"><button class="btn" data-p="m">${tipoP==='e'?'No me interesa':'Ya he estado'}</button><button class="btn y" data-p="x">Volver a verlo</button></div>`
-    :`<p class="mut">${L.length?'Toca uno para cambiarlo.':'Haz doble toque en una burbuja de Explorar para mandar su país aquí, o añádelos tú.'}</p><button class="btn y w" data-p="a">Añadir países</button>`}
+  GP.pon(L.map(k=>{const z=ciu(k)?zoneOf(ciu(k)):PAIS[k]||'na',[,c,i]=CONT[z]||SIN;return {id:k,nombre:nom(k),solo:parte(nom(k)),mx:.42,r:(ciu(k)?.74:.8)+Math.min(.2,nom(k).length*.014),c:c==='#000000'?'#2F2F35':c,k:z==='oc'?'#fff':i}}),selP,L.length?Math.max(300,innerHeight-$('paisg').getBoundingClientRect().top-scrollY-190):130);
+  $('paisc').innerHTML=selP?`<h2>${nom(selP)}</h2><p class="mut">${ciu(selP)?'Solo esta ciudad. ':'Todo el país. '}No sale en tus búsquedas.</p><div class="dos"><button class="btn" data-p="m">${tipoP==='e'?'No me interesa':'Ya he estado'}</button><button class="btn y" data-p="x">Volver a verlo</button></div>`
+    :`<p class="mut">${L.length?'Toca uno para cambiarlo.':'Haz doble toque en una burbuja de Explorar para traer ese destino aquí, o añádelos tú.'}</p><button class="btn y w" data-p="a">Añadir sitios</button>`}
 $('paist').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tipoP=b.dataset.t;selP='';paises()}};
 $('paisc').onclick=e=>{const p=e.target.closest('[data-p]')?.dataset.p;if(!p)return;if(p==='a')return pickCity('p');if(p==='x')delete S.vis[selP];else S.vis[selP]=tipoP==='e'?'n':'e';selP='';sucio=true;save();paises()};
 const firma=()=>S.direct+JSON.stringify(misH());
@@ -655,11 +658,34 @@ async function refresh(){if(checking||!S.alerts.length)return;checking=true;let 
   checking=false;if(ch){save();if(!$('v-avisos').hidden&&!$('v-avisos').contains(document.activeElement?.closest('input')))avisos(true)}}
 function chart(h,lim){const s=h.map(x=>x[1]),n=s.length,mn=Math.min(...s,lim),mx=Math.max(...s,lim),y=v=>10+88*(1-(v-mn)/(mx-mn||1)),pt=s.map((v,i)=>(6+i*338/(n-1)).toFixed(1)+' '+y(v).toFixed(1)),ly=y(lim),ty=ly>70?ly-7:ly+16;
   return `<svg viewBox="0 0 350 126" role="img" aria-label="Precio desde el ${day(h[0][0])}, de ${eur(s[0])} a ${eur(s[n-1])}. Tu límite es ${eur(lim)}"><path d="M0 ${ly}H350" stroke="var(--ok)" stroke-width="2" stroke-dasharray="5 5"/><path d="M${pt.join('L')}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><circle cx="344" cy="${y(s[n-1])}" r="6" fill="var(--ink)"/><text x="0" y="${ty}" font-size="13" font-weight="700" fill="var(--ok)" stroke="var(--card)" stroke-width="4" paint-order="stroke">Tu límite, ${eur(lim)}</text><text x="0" y="123" font-size="13" fill="var(--mut)">${day(h[0][0])}</text><text x="350" y="123" font-size="13" fill="var(--mut)" text-anchor="end">${h[n-1][0]===today?'Hoy':day(h[n-1][0])}</text></svg>`}
+/* Avisos al móvil: el servidor (worker/avisos.js) mira los precios cada mañana y manda la notificación aunque la app esté cerrada */
+const AV={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,sub:null,va:false,msg:''},enCasa=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const aServ=async x=>{const r=await fetch(API+'/movil',{method:'POST',body:JSON.stringify({id:S.movil,...x}),signal:AbortSignal.timeout?.(20000)}),j=await r.json();if(!r.ok||j.error)throw Error(j.error||'El servidor de avisos no responde');return j};
+const paraServ=a=>({id:a.id,o:a.o,d:a.d,dep:a.dep,ret:a.ret,month:a.month,dias:a.dias,fin:a.fin,hor:a.hor,flex:a.flex,limit:a.limit,step:a.step,on:a.on,h:a.h.slice(-30),t:a.d?C(a.d):'A donde sea',s:'Desde '+C(a.o)+', '+cuando(a.fin||a)});
+async function sincro(x){if(!S.movil||!AV.sub)return null;const h=huella(),j=await aServ({sub:AV.sub.toJSON(),avisos:S.alerts.map(paraServ),...x});hS=h;
+  for(const a of S.alerts)a.h=Object.entries({...Object.fromEntries(j.precios?.[a.id]||[]),...Object.fromEntries(a.h)}).sort((x,y)=>x[0]<y[0]?-1:1).slice(-90);guarda();return j}
+const apunta=async()=>{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(Error('No se ha podido preparar la app. Ciérrala del todo y vuelve a abrirla')),8000))]),ya=await reg.pushManager.getSubscription();if(ya)return ya;
+  const k=(await ask('/clave',{})).clave;return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))})};
+async function activa(){if(AV.va)return;AV.va=true;AV.msg='';let p;try{p=await Notification.requestPermission();pintaAv();if(p!=='granted')throw Error('');AV.sub=await apunta();S.movil||=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const j=await sincro({prueba:1});AV.msg=j.llega===false?'Está activado, pero la notificación de prueba no ha salido. Prueba desde Mi cuenta.':''}
+  catch(e){if(!hS)S.movil='';guarda();AV.msg=p!=='granted'?'':/[<>]/.test(e.message)||!/^[A-ZÁÉÍÓÚ]/.test(e.message)?'No se ha podido activar. Revisa la conexión y vuelve a probar.':e.message+'.'}
+  AV.va=false;pintaAv()}
+async function desactiva(){clearTimeout(tS);const id=S.movil;try{if(id)await aServ({baja:1})}catch{}try{await AV.sub?.unsubscribe()}catch{}S.movil='';hS='';AV.sub=null;AV.msg='';guarda();pintaAv()}
+const activos=()=>!!(S.movil&&AV.sub&&Notification.permission==='granted');
+function avn(){const e=$('avn');if(!e)return;const on=AV.ok&&activos(),bloq=AV.ok&&Notification.permission==='denied',iph=/iPhone|iPad/.test(navigator.userAgent);
+  $('avp').textContent=on?'Se miran cada mañana y te llegan al móvil si hay novedades.':'De momento se revisan al abrir la app.';
+  e.innerHTML=on?AV.msg?`<p class="note">${AV.msg}</p>`:'':`<div class="carta" style="margin-top:12px"><h2>Que te lleguen al móvil</h2><p class="mut">${bloq?'Las notificaciones están bloqueadas. Actívalas en los Ajustes del móvil, en Notificaciones, Bubble Trip.':!AV.ok?iph&&!enCasa()?'Abre Bubble Trip desde el icono de la pantalla de inicio y actívalos ahí.':'Este navegador no puede recibir notificaciones.':'Una vez al día, por la mañana, y solo si el precio cumple lo que has pedido.'}</p>${AV.msg?`<p class="up" role="alert" style="font-size:14px">${AV.msg}</p>`:''}${AV.ok&&!bloq?`<button class="btn y w" id="avon"${AV.va?' disabled':''}>${AV.va?'Activando…':'Activar avisos'}</button>`:''}</div>`;
+  if($('avon'))$('avon').onclick=activa}
+function avc(){const on=AV.ok&&activos();$('avc').innerHTML=on?`<p>Activados. Te llegan por la mañana, entre las 7 y las 10.</p><div class="dos" style="margin:0"><button class="btn" id="avoff">Desactivar</button><button class="btn y" id="avpr">Enviar prueba</button></div><p class="mut" id="avt" role="status"></p>`:'<p>Desactivados. Se activan en la pestaña Avisos.</p>';
+  if(!on)return;$('avoff').onclick=desactiva;$('avpr').onclick=async()=>{$('avt').textContent='Enviando…';try{const j=await sincro({prueba:1});$('avt').textContent=j.llega?'Enviada. Debería aparecer en unos segundos.':j.llega===null?'Espera unos segundos antes de enviar otra.':'No ha salido. Desactiva los avisos y vuelve a activarlos.'}catch(e){$('avt').textContent='No se ha podido enviar. Revisa la conexión.'}}}
+const pintaAv=()=>{avn();avc()};
+if(AV.ok&&S.movil&&Notification.permission==='granted')apunta().then(x=>{AV.sub=x;pintaAv();return sincro()}).then(()=>{if(!$('v-avisos').hidden)avisos(true)}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&'aviso' in e.data){openA=e.data.aviso||openA;go('avisos')}});
 let GA=null;
 /* Cada aviso es una burbuja: se hincha cuanto más baja el precio frente a su media y se encoge si sube */
 function avisos(quiet){
-  if(!$('avg')){$('v-avisos').innerHTML='<div class="top"><h1>Mis avisos</h1><p>Se revisan al abrir la app. Todavía no llegan al móvil.</p></div><div class="globos" id="avg"></div><div id="avd"></div>';GA=globos($('avg'),id=>{openA=id;avisos(true)})}
-  const L=S.alerts,ab=L.find(a=>a.id===openA)||L[0];openA=ab?.id||'';$('avg').hidden=!L.length;
+  if(!$('avg')){$('v-avisos').innerHTML='<div class="top"><h1>Mis avisos</h1><p id="avp"></p></div><div id="avn"></div><div class="globos" id="avg"></div><div id="avd"></div>';GA=globos($('avg'),id=>{openA=id;avisos(true)})}
+  avn();const L=S.alerts,ab=L.find(a=>a.id===openA)||L[0];openA=ab?.id||'';$('avg').hidden=!L.length;
   if(L.length)GA.pon(L.map(a=>{const p=a.h.at(-1)?.[1],m=a.h.reduce((s,x)=>s+x[1],0)/(a.h.length||1),z=a.d?zoneOf(a.d):'',[,c,i]=CONT[z]||['','#55555E','#fff'],nom=a.d?C(a.d):'Donde sea';
     return {id:a.id,nombre:`${C(a.o)} a ${nom}, ${p?eur(p):'sin precio aún'}`,pr:p?eur(p):'–',nom,r:Math.max(.55,Math.min(1.25,.82+(p?(m-p)/m*1.6:0)+(p&&p<=a.limit?.12:0))),c:c==='#000000'?'#2F2F35':c,k:z==='oc'?'#fff':i}}),openA,Math.min(400,L.length<3?200:170+L.length*32));
   const a=ab,n=a?.h.length,p=a?.h.at(-1)?.[1],df=n>1?p-a.h[n-2][1]:0;
@@ -675,18 +701,18 @@ $('v-avisos').addEventListener('click',e=>{const el=e.target.closest('[data-id]'
 $('v-avisos').addEventListener('change',e=>{const el=e.target.closest('[data-id]');if(!el)return;const a=S.alerts.find(x=>x.id===el.dataset.id);
   if(e.target.dataset.k)a.on[e.target.dataset.k]=e.target.checked;
   if('lim' in e.target.dataset){a.limit=Math.max(1,Math.round(+e.target.value)||a.limit);save();avisos();return}save()});
-$('wipe').onclick=()=>{const vis=S.vis;try{localStorage.removeItem(KEY);localStorage.removeItem('vuelos-ult')}catch{}load();S.vis=vis;save();sel='';quieto();$('incl').checked=false;$('wiped').textContent='Borrado.'};
+$('wipe').onclick=()=>{const vis=S.vis;if(S.movil)desactiva();try{localStorage.removeItem(KEY);localStorage.removeItem('vuelos-ult')}catch{}load();S.vis=vis;save();sel='';quieto();$('incl').checked=false;$('wiped').textContent='Borrado.'};
 
 /* ---------- Elegir ciudad y fechas ---------- */
 let which='o';const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const CS=Object.values(A).map(a=>({...a,k:plain(a.city+' '+land(a.cc)+' '+a.c+' '+a.alt),n:plain(a.city)}));
 const CC=[...new Set(CS.map(a=>a.cc))].map(c=>({c,t:land(c)||c})).sort((a,b)=>a.t.localeCompare(b.t,'es'));
-function cities(){if(which==='p'){const q=plain($('q').value.trim());$('opts').innerHTML=CC.filter(x=>!S.vis[x.c]&&plain(x.t).includes(q)).map(x=>`<button data-cc="${x.c}"><b>${dot(PAIS[x.c]||'na')} ${x.t}</b><span class="mut">Añadir</span></button>`).join('')||'<p class="empty">No hay más países con ese nombre.</p>';return}const q=plain($('q').value.trim()),no=which==='o'?S.d:S.o;
+function cities(){if(which==='p'){const q=plain($('q').value.trim());$('opts').innerHTML=CC.filter(x=>!S.vis[x.c]&&plain(x.t).includes(q)).map(x=>`<button data-cc="${x.c}"><b>${dot(PAIS[x.c]||'na')} ${x.t}</b><span class="mut">Todo el país</span></button>`).join('')+(q.length>1?CS.filter(a=>!oculto(a.c)&&a.k.includes(q)).sort((a,b)=>b.n.startsWith(q)-a.n.startsWith(q)).slice(0,30).map(a=>`<button data-cc="c:${a.c}"><b>${dot(zoneOf(a.c))} ${a.city}</b><span class="mut">${land(a.cc)}</span></button>`).join(''):'')||'<p class="empty">No hay ningún sitio con ese nombre.</p>';return}const q=plain($('q').value.trim()),no=which==='o'?S.d:S.o;
   let L=CS.filter(a=>a.c!==no&&(q?a.k.includes(q):which==='d'||a.cc==='ES'));
   if(q){const s=a=>a.c.toLowerCase()===q?0:a.n.startsWith(q)?1:(' '+a.k).includes(' '+q)?2:3;L=L.map((a,i)=>[s(a),i,a]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]).map(x=>x[2])}
   $('opts').innerHTML=(which==='d'&&!q?'<button data-c=""><b>Cualquier destino</b></button>':'')+(L.slice(0,60).map(a=>`<button data-c="${a.c}"><span>${a.city}<br><span class="mut">${land(a.cc)}</span></span><b>${a.c}</b></button>`).join('')||'<p class="empty">No está en la lista. Prueba con otra ciudad cercana.</p>')}
 $('pil').onclick=()=>$('ds').showModal();
-const pickCity=w=>{$('ds').close();which=w;$('dct').textContent=w==='p'?'Añadir países':w==='o'?'¿Desde dónde?':'¿A dónde?';$('q').value='';$('q').placeholder=w==='p'?'País':'Ciudad, país o código';cities();$('dc').showModal();$('opts').scrollTop=0};
+const pickCity=w=>{$('ds').close();which=w;$('dct').textContent=w==='p'?'Añadir sitios':w==='o'?'¿Desde dónde?':'¿A dónde?';$('q').value='';$('q').placeholder=w==='p'?'Ciudad o país':'Ciudad, país o código';cities();$('dc').showModal();$('opts').scrollTop=0};
 $('q').oninput=cities;
 $('opts').onclick=e=>{const p=e.target.closest('[data-cc]')?.dataset.cc;if(p){S.vis[p]=tipoP;sucio=true;save();const y=$('opts').scrollTop;cities();$('opts').scrollTop=y;paises();return}const b=e.target.closest('[data-c]');if(!b)return;S[which]=b.dataset.c;save();$('dc').close();sel='';if(S.d)openFlights(S.d);else if($('v-explorar').hidden)go('explorar');else explore()};
 $('f-o').onclick=()=>pickCity('o');$('f-d').onclick=()=>pickCity('d');
@@ -756,13 +782,14 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 function go(v){if(v==='vuelos'&&!V)v='explorar';
   for(const x of ['explorar','vuelos','avisos','paises','cuenta'])$('v-'+x).hidden=x!==v;
   for(const b of document.querySelectorAll('nav button'))b.dataset.go===(v==='vuelos'?'explorar':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
-  ({explorar:vuelve,vuelos,avisos,paises})[v]?.();if(v==='cuenta')$('wiped').textContent=$('chkt').textContent='';
+  ({explorar:vuelve,vuelos,avisos,paises})[v]?.();if(v==='cuenta')avc();if(v==='cuenta')$('wiped').textContent=$('chkt').textContent='';
   if(location.hash!=='#'+v)location.hash=v;scrollTo(0,0)}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-go]');if(b){if(b.dataset.go==='explorar'&&S.d){S.d='';save()}go(b.dataset.go)}};
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{if(!$('v-explorar').hidden&&raw.length)results()});
 document.fonts?.ready.then(()=>{drawn='';if(!$('v-explorar').hidden&&raw.length)results()});
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if($('v-'+v)?.hidden)go(v)});
 let w0=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w0){w0=innerWidth;if(!$('v-explorar').hidden&&raw.length)results()}});
+{const q=new URLSearchParams(location.search).get('aviso');if(q!==null){openA=q;history.replaceState(null,'',location.pathname+'#avisos')}} // se ha abierto desde una notificación
 go((V?['vuelos','avisos','paises','cuenta']:['avisos','paises','cuenta']).includes(location.hash.slice(1))?location.hash.slice(1):'explorar');
 }
 </script>
