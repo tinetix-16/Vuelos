@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.33 · 2026-12-25 12:55">
+<meta name="app-version" content="v0.34 · 2026-12-25 13:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -72,7 +72,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 .note{padding:4px 16px;font-size:14px;color:var(--mut);text-align:center}
 .range{display:grid;grid-template-columns:auto 1fr 76px;gap:12px;align-items:center;padding:4px 16px 8px;font-weight:600;font-size:15px}
 .range input{width:100%;height:34px;accent-color:var(--ink);margin:0}.range output{text-align:right;font-weight:800}
-.abajo{margin-top:auto;position:sticky;bottom:var(--nav);background:var(--bg)}.pick{margin:0 12px 6px;padding:9px 10px 7px 18px;border-radius:24px;background:var(--card)}.pick>div{min-width:0}.pick h2,.pick p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pick h2{font-size:17px}.pick p{font-size:13px;line-height:1.3}
+.abajo{margin-top:auto;position:sticky;bottom:var(--nav);background:var(--bg)}.pick{margin:0 12px 6px;padding:9px 10px 7px 18px;border-radius:24px;background:var(--card)}.pick>div{min-width:0}.pick h2,.pick p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pick h2{font-size:17px;padding-top:2px}.pick p{font-size:13px;line-height:1.3}
 .pick .btn{flex:none;min-height:42px;padding:3px 16px 0;font-size:15px;border-radius:21px}.pick .lk{display:flex;gap:16px;overflow:visible}.pick .link{min-height:34px;font-size:14px}
 .empty{padding:48px 24px;text-align:center}.empty .btn{margin:18px auto 0;max-width:260px}
 .wait{height:min(100vw,520px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-weight:700}
@@ -294,7 +294,7 @@ const MALETA={};for(const [l,c,f] of [['FR RK RR MW',24,35],['U2 EC DS',35,35],[
 const fee=(a,min)=>{const m=MALETA[a],i=S.maleta==='f'?1:0;return !S.maleta?0:i&&min>=360&&(!m||m[1]===30)?60:m?m[i]:i?35:0};
 const con=f=>{const e=f.legs.reduce((t,l)=>t+fee(l.air,l.min),0);return e?{...f,p:f.p+e,e}:f},porP=(a,b)=>a.p-b.p;
 /* ¿Es buen precio?: compara con lo que suele costar ese destino en los próximos 12 meses. Sin contar la maleta */
-let NORM={},normK='';const NOTA={g:'Ganga',n:'Normal',c:'Caro'};
+let NORM={},normK='';const NOTA={g:'Descuento',n:'Normal',c:'Caro'};
 const nota=(d,p)=>{const m=NORM[d];return !m?'':p<=m*.72?'g':p>=m*1.35?'c':'n'},pct=(d,p)=>{const x=Math.round((p/NORM[d]-1)*100);return (x>0?'+':x<0?'−':'')+Math.abs(x)+'\u00a0%'},pctB=b=>pct(b.d,b.f.p-(b.f.e||0)),notaB=b=>nota(b.d,b.f.p-(b.f.e||0));
 async function normales(){const k=S.o+(S.ret||S.fin?1:0);if(k===normK)return;NORM={};normK=k;try{const x=await ask('/normal',{o:S.o,tipo:k.at(-1)},45000);if(k!==normK)return;NORM=x.normal;if(!$('v-explorar').hidden&&list.length){if(S.view==='bub'){for(const n of N)if(MK[notaB(n.b)])n.t=encaja(eur(n.b.f.p),C(n.b.d),n.r0-4,-.2);skin();pickBar()}else{const y=scrollY;results();scrollTo(0,y)}}}catch{normK=''}}
 
@@ -400,7 +400,8 @@ let tTP=0;
 function pickBar(){const b=list.find(x=>x.d===sel);
   $('pick').hidden=!b&&!ultimo;if(ultimo){$('pick').innerHTML=barra();return}
   if(!b)return;const k=notaB(b),m=NORM[b.d];
-  $('pick').innerHTML=`<div><h2>${C(b.d)}, ${eur(b.f.p)}${k?` <span class="nota ${k}">${k==='n'?NOTA.n:NOTA[k]+' '+pctB(b)}</span>`:''}</h2><p class="mut">${b.o&&b.o!==S.o?'Desde '+C(b.o)+'. ':''}${libre()?'':b.x?'Tus fechas: ':'Otras fechas: '}${span(b.dep,b.ret)}. ${info(b)}</p><p class="mut">${[m&&`Lo normal, ${eur(m)}`+(b.f.e?' sin maleta':''),b.f.e&&`Maleta, ${eur(b.f.e)}`,b.sem>1&&b.sem+' fines de semana'].filter(Boolean).join('. ')}<span id="tpb"></span>&nbsp;</p></div><button class="btn y" data-fly="${b.d}">Ver vuelos</button>`;
+  $('pick').innerHTML=`<div><h2>${C(b.d)}, ${eur(b.f.p)}${k?` <span class="nota ${k}">${k==='n'?NOTA.n:NOTA[k]+' '+(k==='g'?pctB(b).replace('−',''):pctB(b))}</span>`:''}</h2><p class="mut">${b.o&&b.o!==S.o?'Desde '+C(b.o)+': ':libre()?'':b.x?'Tus fechas: ':'Otras fechas: '}${span(b.dep,b.ret)}. ${info(b)}</p><p class="mut">${[m&&`Lo normal, ${eur(m)}`+(b.f.e?' sin maleta':''),b.f.e&&`Maleta, ${eur(b.f.e)}`,b.sem>1&&b.sem+' fines de semana'].filter(Boolean).join('. ')}<span id="tpb"></span>&nbsp;</p></div><button class="btn y" data-fly="${b.d}">Ver vuelos</button>`;
+  {const h=$('pick').querySelector('h2'),e=h.querySelector('.nota');if(e&&k!=='n'&&h.scrollWidth>h.clientWidth)e.textContent=pctB(b)} // si no cabe entero, solo el porcentaje
   const mm=b.dep.slice(5,7),pon=t=>{if(t&&sel===b.d&&$('tpb'))$('tpb').textContent=(m||b.f.e||b.sem>1?'. ':'')+corto(t,mm)};clearTimeout(tTP);if(TP[b.d+mm])pon(TP[b.d+mm]);else tTP=setTimeout(()=>{if(sel===b.d)tiempo(b.d,mm).then(pon)},450);
 }
 function results(){
