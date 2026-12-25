@@ -2,6 +2,7 @@
 // La clave NO va aquí: se guarda en Cloudflare como secreto con el nombre TRAVELPAYOUTS_TOKEN.
 import * as avisos from './avisos.js';
 import { cuenta, cliente } from './cuenta.js';
+import * as clima from './clima.js';
 const API = 'https://api.travelpayouts.com/aviasales/v3/';
 const WEBS = ['https://tinetix-16.github.io'];
 const DIA = 864e5;
@@ -226,13 +227,13 @@ async function google({ ida, vuelta, directo, oa, da }, env) {
 }
 
 // Skyscanner (también por SerpApi): precios de ahora con las webs que venden cada viaje. El identificador de cada ciudad se busca una vez y se guarda para siempre
-async function serp(env, ps) {
+async function serp(env, ps, quien = 'Skyscanner') {
   const uso = await env.DB.prepare('INSERT INTO uso (dia, n) VALUES (?, 1) ON CONFLICT (dia) DO UPDATE SET n = n + 1 RETURNING n').bind(hoy()).first();
   if (uso.n > TOPE) throw { propio: 'Hoy ya se han hecho las ' + TOPE + ' búsquedas permitidas. Mañana habrá más' };
   const u = new URL('https://serpapi.com/search.json');
-  for (const [a, b] of Object.entries({ ...ps, gl: 'es', hl: 'es-ES', api_key: env.SERPAPI_KEY.trim() })) if (b !== '') u.searchParams.set(a, b);
+  for (const [a, b] of Object.entries({ ...ps, gl: 'es', hl: quien === 'Skyscanner' ? 'es-ES' : 'es', api_key: env.SERPAPI_KEY.trim() })) if (b !== '') u.searchParams.set(a, b);
   const r = await fetch(u), j = await r.json().catch(() => null), vacio = /any results/i.test(j?.error || '');
-  if (!j || (j.error && !vacio) || (!r.ok && !vacio)) throw { propio: /run out|searches/i.test(j?.error || '') ? 'Se han acabado las búsquedas gratuitas de este mes' : 'Skyscanner no responde bien', detalle: String(j?.error || r.status).replace(/[0-9a-f]{32,}/gi, '***').slice(0, 160) };
+  if (!j || (j.error && !vacio) || (!r.ok && !vacio)) throw { propio: /run out|searches/i.test(j?.error || '') ? 'Se han acabado las búsquedas gratuitas de este mes' : quien + ' no responde bien', detalle: String(j?.error || r.status).replace(/[0-9a-f]{32,}/gi, '***').slice(0, 160) };
   return j;
 }
 async function lugar(c, env) {
@@ -261,20 +262,48 @@ async function skyscanner({ o, d, ida, vuelta, directo }, env) {
   return out;
 }
 
+// Google Flights para completar lo que Aviasales no tiene. Cada consulta gasta una sola búsqueda y se guarda un día.
+// Las que hace la app por su cuenta (auto) paran antes de agotar el cupo, para que siempre queden para las que se piden a mano
+const cupo = async env => { const r = await env.DB.prepare('SELECT coalesce(sum(n), 0) mes, coalesce(sum(CASE WHEN dia = ? THEN n END), 0) hoy FROM uso WHERE dia LIKE ?').bind(hoy(), mes(hoy()) + '%').first(); return r.mes < 180 && r.hoy < 16; };
+async function guardado(env, k, auto, fn) {
+  const g = await env.DB.prepare('SELECT t, r FROM busquedas WHERE k = ?').bind(k).first(), ya = Date.now();
+  if (g && ya - g.t < DIA) return { ...JSON.parse(g.r), t: g.t };
+  if (auto && !await cupo(env)) return g ? { ...JSON.parse(g.r), t: g.t } : { cupo: true };
+  const out = await fn();
+  await env.DB.prepare('INSERT OR REPLACE INTO busquedas (k, t, r) VALUES (?, ?, ?)').bind(k, ya, JSON.stringify(out)).run();
+  return { ...out, t: ya };
+}
+// Un precio por cada día de salida, para un viaje de n días (0: solo ida). Una consulta cubre medio año
+async function calendario({ oa, da, ida, n, directo, auto }, env) {
+  const lejos = mas(sigue(mes(ida)) + '-01', -1) > mas(hoy(), 190), a = lejos ? mas(hoy(), 135) : hoy(), b = lejos ? mas(hoy(), 329) : mas(hoy(), 190);
+  return guardado(env, ['cal', oa, da, n, directo ? 1 : 0, lejos ? 'B' : 'A'].join('|'), auto, async () => {
+    const j = await serp(env, { engine: 'google_flights_calendar', departure_id: oa, arrival_id: da, type: n ? 1 : 2, round_trip_days: n || '', date_range_start: a, date_range_end: b, stops: directo ? 1 : '', currency: 'EUR' }, 'Google Flights');
+    return { dias: Object.fromEntries((j.prices || []).filter(x => x.price > 0 && fecha(x.outbound_date)).map(x => [x.outbound_date, Math.round(x.price)])) };
+  });
+}
+// Destinos de todo el mundo para unas fechas, o para un mes de los seis próximos con viajes de fin de semana (1), una semana (2) o dos (3)
+async function mundo({ oa, ida, vuelta, entero, dur, directo, auto }, env) {
+  const cuando = entero ? { month: Number(ida.slice(5, 7)), travel_duration: dur } : { outbound_date: ida, return_date: vuelta };
+  return guardado(env, ['mundo', oa, ida, entero ? 'm' + dur : vuelta, directo ? 1 : 0].join('|'), auto, async () => {
+    const j = await serp(env, { engine: 'google_travel_explore', departure_id: oa, type: vuelta || entero ? 1 : 2, ...cuando, stops: directo ? 1 : '', travel_mode: 1, currency: 'EUR' }, 'Google Flights');
+    return { vuelos: (j.destinations || []).filter(x => x.flight_price > 0 && iata(x.destination_airport?.code) && fecha(x.start_date)).map(x => ({ a: x.destination_airport.code, p: Math.round(x.flight_price), air: /^[A-Z0-9]{2}$/.test(x.airline_code || '') ? x.airline_code : '', dep: x.start_date, ret: fecha(x.end_date) && (vuelta || entero) ? x.end_date : '', esc: Number(x.number_of_stops) || 0, min: Number(x.flight_duration) || 0 })) };
+  });
+}
+
 function leer(u) {
-  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', entero: g('mes') === '1', h: leerH(g('h')), min: Number(g('min') || 0), max: Number(g('max') || 0), pag: Number(g('pag') || 1), oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
+  const g = k => u.searchParams.get(k) || '', q = { o: g('o').toUpperCase(), d: g('d').toUpperCase(), ida: g('ida'), vuelta: g('vuelta'), margen: Number(g('margen') || 0), directo: g('directo') === '1', entero: g('mes') === '1', h: leerH(g('h')), min: Number(g('min') || 0), max: Number(g('max') || 0), pag: Number(g('pag') || 1), n: Number(g('n') || 0), dur: Number(g('dur') || 2), auto: g('auto') === '1', oa: g('oa') || g('o').toUpperCase(), da: g('da') || g('d').toUpperCase() };
   if (!iata(q.o)) return { error: 'Falta el origen (o), por ejemplo o=BCN' };
   if (!fecha(q.ida)) return { error: 'Falta la fecha de ida (ida), por ejemplo ida=2027-03-12' };
   if (q.vuelta && (!fecha(q.vuelta) || q.vuelta < q.ida)) return { error: 'La fecha de vuelta no es válida' };
   if (![q.oa, q.da].every(x => !x || /^[A-Z]{3}(,[A-Z]{3}){0,5}$/.test(x))) return { error: 'Los aeropuertos no son válidos' };
   if (!Number.isInteger(q.margen) || q.margen < 0 || q.margen > 7) return { error: 'El margen va de 0 a 7 días' };
-  if (![q.min, q.max, q.pag].every(n => Number.isInteger(n) && n >= 0 && n <= 40)) return { error: 'Los días en destino no son válidos' };
+  if (![1, 2, 3].includes(q.dur) || ![q.min, q.max, q.pag, q.n].every(n => Number.isInteger(n) && n >= 0 && n <= 40)) return { error: 'Los días en destino no son válidos' };
   return q;
 }
 
 export default {
   // De 4 a 5 (hora UTC), los precios normales; de 6 a 7, los avisos al móvil
-  async scheduled(ev, env) { const v = await leeVivas(env); await (new Date(ev.scheduledTime).getUTCHours() < 6 ? tocaVivas(v) ? vivas(env, v) : madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, antes, medio, limites, previo, varias, cabe, mas, mes, sigue, hoy, dias })); },
+  async scheduled(ev, env) { if (ev.cron === '*/2 * * * *') return clima.llena(env); const v = await leeVivas(env); await (new Date(ev.scheduledTime).getUTCHours() < 6 ? tocaVivas(v) ? vivas(env, v) : madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, antes, medio, limites, previo, varias, cabe, mas, mes, sigue, hoy, dias })); },
   async fetch(req, env) {
     const u = new URL(req.url), origen = req.headers.get('Origin'), cab = { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin', 'Cache-Control': 'no-store' };
     if (WEBS.includes(origen)) cab['Access-Control-Allow-Origin'] = origen;
@@ -285,7 +314,7 @@ export default {
     if (req.method === 'POST' && ['/entrar', '/cuenta', '/salir'].includes(u.pathname) && origen) return cuenta(req, env, u.pathname, avisos.reparte).then(r => out(...r), e => out({ error: e?.propio || 'No se ha podido guardar la cuenta' }, 500));
     if (req.method !== 'GET') return out({ error: 'Solo lectura' }, 405);
     if (req.method === 'GET' && u.pathname === '/clave') return out({ ...await avisos.clave(env), google: await cliente(env) });
-    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas', '/ciudades'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
+    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas', '/ciudades', '/clima', '/calendario', '/mundo'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
     if (!env.TRAVELPAYOUTS_TOKEN) return out({ error: 'Falta guardar la clave TRAVELPAYOUTS_TOKEN en Cloudflare' }, 500);
     try {
       if (u.pathname === '/') { // comprobación: abre esta dirección en el navegador
@@ -293,6 +322,7 @@ export default {
         return out({ funciona: true, prueba: 'Barcelona, una semana desde el ' + ida, destinos: r.vuelos.length, enEsasFechas: r.vuelos.filter(v => v.x).length, ejemplos: r.vuelos.slice(0, 5) });
       }
       const g = k => u.searchParams.get(k) || '', num = (k, x) => { const n = Number(g(k)); return g(k) !== '' && Number.isInteger(n) && n >= 0 && n <= x ? n : null; };
+      if (u.pathname === '/clima') { const m = Number(u.searchParams.get('m')); return Number.isInteger(m) && m > 0 && m < 13 ? new Response((await clima.mes(env, m)).texto, { headers: cab }) : out({ error: 'Falta el mes' }, 400); }
       if (u.pathname === '/ciudades') { const v = await leeVivas(env), w = v.n ? v : await vivas(env, v); return out({ n: w.n, ciudades: Object.fromEntries(Object.entries(w.d).map(([c, x]) => [c, x[0]])) }); }
       if (u.pathname === '/normal') return iata(g('o')) ? out(await normal(g('o'), g('tipo') === '0' ? 0 : 1, env, true)) : out({ error: 'Falta el origen' }, 400);
       if (u.pathname === '/escapadas') {
@@ -302,7 +332,9 @@ export default {
       const q = leer(u);
       if (q.error) return out(q, 400);
       if (u.pathname === '/explorar') return out(await (q.entero && q.vuelta && q.max ? u.searchParams.get('cerca') === '1' ? vecino : q.pag > 4 ? antes : q.pag > 2 ? pasos : estancia : explorar)(q, env));
+      if (u.pathname === '/mundo') return env.SERPAPI_KEY && env.DB ? out(await mundo(q, env)) : out({ error: 'Falta configurar Google Flights' }, 500);
       if (!iata(q.d) || q.d === q.o) return out({ error: 'Falta el destino (d), por ejemplo d=ROM' }, 400);
+      if (u.pathname === '/calendario') return env.SERPAPI_KEY && env.DB ? out(await calendario(q, env)) : out({ error: 'Falta configurar Google Flights' }, 500);
       if (u.pathname === '/google') return env.SERPAPI_KEY && env.DB ? out(await google(q, env)) : out({ error: 'Falta configurar Google Flights' }, 500);
       if (u.pathname === '/skyscanner') return env.SERPAPI_KEY && env.DB ? out(await skyscanner(q, env)) : out({ error: 'Falta configurar Skyscanner' }, 500);
       return out(await ruta(q, env));

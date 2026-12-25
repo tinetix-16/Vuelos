@@ -8,3 +8,5 @@ CREATE TABLE IF NOT EXISTS moviles (id TEXT PRIMARY KEY, sub TEXT, avisos TEXT, 
 CREATE TABLE IF NOT EXISTS cuentas (id TEXT PRIMARY KEY, datos TEXT, ver INTEGER, t INTEGER);
 CREATE TABLE IF NOT EXISTS sesiones (h TEXT PRIMARY KEY, cuenta TEXT, visto INTEGER);
 ALTER TABLE moviles ADD COLUMN cuenta TEXT;
+-- Clima habitual por ciudad: doce meses de [máxima, mínima, litros]
+CREATE TABLE IF NOT EXISTS clima (c TEXT PRIMARY KEY, r TEXT);
