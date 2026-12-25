@@ -135,15 +135,16 @@ async function madrugada(env) {
 
 // Un destino: lo mejor de cada día para la ida y para la vuelta, y los viajes de ida y vuelta vistos ese mes
 async function ruta({ o, d, ida, vuelta, directo, entero }, env) {
-  const meses = f => (entero ? f === ida ? [mes(f)] : [mes(ida), sigue(mes(ida))] : [...new Set([mas(f, -3), mas(f, 3)].map(mes))]).filter(m => m >= mes(hoy())), lista = [], tipo = [];
-  for (const m of meses(ida)) { lista.push(['grouped_prices', { origin: o, destination: d, departure_at: m, group_by: 'departure_at', direct: directo }]); tipo.push('ida'); }
+  const meses = f => (entero ? f === ida ? [mes(f)] : [mes(ida), sigue(mes(ida))] : [...new Set([mas(f, -3), mas(f, 3)].map(mes))]).filter(m => m >= mes(hoy())), lista = [], tipo = [], suelta = (a, b, m) => ['prices_for_dates', { origin: a, destination: b, departure_at: m, one_way: true, direct: directo, sorting: 'price', limit: 1000 }]; // una da el mejor de cada día y la otra, más vuelos; juntas dejan menos huecos
+  for (const m of meses(ida)) { lista.push(['grouped_prices', { origin: o, destination: d, departure_at: m, group_by: 'departure_at', direct: directo }], suelta(o, d, m)); tipo.push('ida', 'ida'); }
   if (vuelta) {
-    for (const m of meses(vuelta)) { lista.push(['grouped_prices', { origin: d, destination: o, departure_at: m, group_by: 'departure_at', direct: directo }]); tipo.push('vuelta'); }
+    for (const m of meses(vuelta)) { lista.push(['grouped_prices', { origin: d, destination: o, departure_at: m, group_by: 'departure_at', direct: directo }], suelta(d, o, m)); tipo.push('vuelta', 'vuelta'); }
     for (const m of entero ? [mes(ida), sigue(mes(ida))] : [mes(vuelta)]) { lista.push(['prices_for_dates', { origin: o, destination: d, departure_at: mes(ida), return_at: m, one_way: false, direct: directo, sorting: 'price', limit: entero ? 400 : 100 }]); tipo.push('juntos'); }
   }
   if (!lista.length) return { ida: [], vuelta: [], juntos: [], fallos: 0 };
   const { filas, fallos } = await varias(env, lista), r = { ida: [], vuelta: [], juntos: [], fallos };
   filas.forEach((f, i) => r[tipo[i]].push(...f));
+  for (const k of ['ida', 'vuelta']) { const n = {}, ya = new Set(); r[k] = r[k].filter(f => f.dep).sort((a, b) => a.p - b.p).filter(f => { const c = f.air + f.dep, q = f.dep.slice(0, 10); if (ya.has(c) || (n[q] || 0) >= (entero ? 2 : 6)) return false; ya.add(c); n[q] = (n[q] || 0) + 1; return true; }); }
   return r;
 }
 

@@ -73,7 +73,7 @@ export async function movil(req, env) {
 const rango = k => (k || '1-31').split('-').map(Number), mejor = l => l.length ? Math.min(...l) : 0;
 // Consultas que gasta cada aviso (el plan gratuito deja 50 por ronda) y en cuántas partes va
 const partes = a => !a.d && (a.fin || (a.month && a.ret)) ? 4 : 1;
-const gasto = a => a.d ? a.fin ? 36 : 6 : a.fin || a.month ? 45 : (2 * a.flex + 2) * (a.hor ? 2 : 1);
+const gasto = a => a.d ? a.fin ? 36 : 10 : a.fin || a.month ? 45 : (2 * a.flex + 2) * (a.hor ? 2 : 1);
 async function precio(a, pag, env, K) {
   const { ruta, explorar, escapadas, estancia, pasos, varias, cabe, mas, mes, sigue, hoy, dias } = K, h = a.hor && a.hor.map(x => x.map(n => n * 60)), base = { o: a.o, d: a.d, directo: false, h }, dia = f => f.dep.slice(0, 10);
   const pares = (I, V, vale) => { const l = []; for (const i of I) for (const v of V) { const x = { dep: i.dep, ret: v.dep, min: i.min, minV: v.min }; if (vale(x) && cabe(x, h)) l.push(i.p + v.p); } return l; }, solo = (J, vale) => J.filter(x => vale(x) && cabe(x, h)).map(x => x.p);
