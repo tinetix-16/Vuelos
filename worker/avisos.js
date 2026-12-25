@@ -72,13 +72,14 @@ export async function movil(req, env) {
 // ---------- Ronda de cada mañana ----------
 const rango = k => (k || '1-31').split('-').map(Number), mejor = l => l.length ? Math.min(...l) : 0;
 // Consultas que gasta cada aviso (el plan gratuito deja 50 por ronda) y en cuántas partes va
-const partes = a => !a.d && (a.fin || (a.month && a.ret)) ? 4 : 1;
-const gasto = a => a.d ? a.fin ? 36 : 10 : a.fin || a.month ? 45 : (2 * a.flex + 2) * (a.hor ? 2 : 1);
+const semanas = a => a.month && a.ret && rango(a.dias)[0] >= 7; // viajes de una semana o más: se mira también si compensa salir a finales del mes anterior
+const partes = a => !a.d && (a.fin || (a.month && a.ret)) ? semanas(a) ? 6 : 4 : 1;
+const gasto = a => a.d ? a.fin ? 36 : semanas(a) ? 20 : 10 : a.fin || a.month ? 45 : (2 * a.flex + 2) * (a.hor ? 2 : 1);
 async function precio(a, pag, env, K) {
-  const { ruta, explorar, escapadas, estancia, pasos, varias, cabe, mas, mes, sigue, hoy, dias } = K, h = a.hor && a.hor.map(x => x.map(n => n * 60)), base = { o: a.o, d: a.d, directo: false, h }, dia = f => f.dep.slice(0, 10);
+  const { ruta, explorar, escapadas, estancia, pasos, antes, medio, limites, previo, varias, cabe, mas, mes, sigue, hoy, dias } = K, h = a.hor && a.hor.map(x => x.map(n => n * 60)), base = { o: a.o, d: a.d, directo: false, h }, dia = f => f.dep.slice(0, 10);
   const pares = (I, V, vale) => { const l = []; for (const i of I) for (const v of V) { const x = { dep: i.dep, ret: v.dep, min: i.min, minV: v.min }; if (vale(x) && cabe(x, h)) l.push(i.p + v.p); } return l; }, solo = (J, vale) => J.filter(x => vale(x) && cabe(x, h)).map(x => x.p);
   if (!a.d) {
-    const r = a.fin ? await escapadas({ ...base, d: '', ...a.fin, pag }, env) : a.month ? a.ret ? await (pag > 2 ? pasos : estancia)({ ...base, ida: a.month + '-01', min: rango(a.dias)[0], max: rango(a.dias)[1], pag }, env) : await explorar({ ...base, ida: a.month + '-01', vuelta: '', margen: 0, entero: true }, env)
+    const r = a.fin ? await escapadas({ ...base, d: '', ...a.fin, pag }, env) : a.month ? a.ret ? await (pag > 4 ? antes : pag > 2 ? pasos : estancia)({ ...base, ida: a.month + '-01', min: rango(a.dias)[0], max: rango(a.dias)[1], pag }, env) : await explorar({ ...base, ida: a.month + '-01', vuelta: '', margen: 0, entero: true }, env)
       : await explorar({ ...base, ida: a.dep, vuelta: a.ret, margen: a.flex, entero: false }, env);
     return mejor(r.vuelos.filter(v => v.x).map(v => v.p));
   }
@@ -90,7 +91,9 @@ async function precio(a, pag, env, K) {
   }
   if (a.month) {
     const R = await ruta({ ...base, ida: a.month + '-10', vuelta: a.ret ? a.month + '-17' : '', entero: true }, env), [mn, mx] = rango(a.dias), bien = x => dia(x) >= hoy() && dias(x) >= mn && dias(x) <= mx;
-    return a.ret ? mejor([...pares(R.ida, R.vuelta, bien), ...solo(R.juntos, bien)]) : mejor(solo(R.ida, x => dia(x) >= hoy()));
+    const l = a.ret ? [...pares(R.ida, R.vuelta, bien), ...solo(R.juntos, bien)] : [], m0 = previo(a.month);
+    if (semanas(a) && m0 >= mes(hoy())) { const Q = await ruta({ ...base, ida: m0 + '-10', vuelta: m0 + '-17', entero: true }, env), [i, f] = limites(a.month), va = x => bien(x) && medio(Date.parse(dia(x)), Date.parse(x.ret.slice(0, 10)), i, f); l.push(...pares(Q.ida, Q.vuelta, va), ...solo(Q.juntos, va)); }
+    return a.ret ? mejor(l) : mejor(solo(R.ida, x => dia(x) >= hoy()));
   }
   const R = await ruta({ ...base, ida: a.dep, vuelta: a.ret }, env), I = R.ida.filter(f => dia(f) === a.dep);
   return a.ret ? mejor([...pares(I, R.vuelta.filter(f => dia(f) === a.ret), () => true), ...solo(R.juntos, x => dia(x) === a.dep && x.ret.slice(0, 10) === a.ret)]) : mejor(solo(I, () => true));
@@ -109,7 +112,7 @@ export async function ronda(env, K) {
   const vale = a => a.fin || (a.month ? a.month >= K.mes(hoy) : a.dep >= hoy);
   for (const m of results) {
     const avisos = JSON.parse(m.avisos), hechos = {}; let sub = JSON.parse(m.sub), fuera = false;
-    for (const a of avisos) {
+    for (const a of [...avisos].sort((x, y) => partes(x) * gasto(x) - partes(y) * gasto(y))) { // primero los que gastan menos
       if (a.dia === hoy || !vale(a) || gasto(a) + 1 > quedan) continue;
       quedan -= gasto(a); const q = a.q?.dia === hoy ? a.q : { dia: hoy, pag: 0, p: 0, mal: 0 }; q.pag++; a.q = q; hechos[a.id] = a;
       try { const p = await precio(a, q.pag, env, K); if (p && !(q.p && q.p <= p)) q.p = p; } catch { if (++q.mal < 3) { q.pag--; continue; } } // si Aviasales falla, se repite en la ronda siguiente, hasta tres veces

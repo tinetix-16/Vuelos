@@ -81,6 +81,25 @@ async function pasos({ o, ida, min, max, pag, directo, h }, env) {
   return { idas: Object.keys(a).length, vueltas: vueltas.reduce((s, f) => s + f.length, 0), destinos: Object.keys(mejor).length, vuelos: Object.values(mejor).sort((x, y) => x.p - y.p), fallos };
 }
 
+// Viajes de semanas: también valen los que salen a finales del mes anterior si al menos la mitad del viaje cae en el mes pedido. Parte 5: viajes cerrados; parte 6: ida y vuelta por separado
+const medio = (a, b, i, f) => Math.min(b, f) - Math.max(a, i) >= (b - a) / 2, limites = m => [Date.parse(m + '-01'), Date.parse(sigue(m) + '-01')], previo = m => mes(mas(m + '-01', -1));
+async function antes({ o, ida, min, max, pag, directo, h }, env) {
+  const m = mes(ida), d0 = m + '-01', [ini, fin] = limites(m), lista = [], mejor = {}, dia = s => Date.parse(s.slice(0, 10)), base = { direct: directo, sorting: 'price', limit: 1000 }; let ni = 0;
+  for (let f = mas(d0, -Math.floor(max / 2)); f < d0; f = mas(f, 1)) if (f >= hoy()) {
+    if (pag === 5) for (const r of new Set([mes(mas(f, min)), mes(mas(f, max))])) { if (r >= m) lista.push(['prices_for_dates', { ...base, origin: o, one_way: false, departure_at: f, return_at: r, unique: !h }]); }
+    else { lista.push(['prices_for_dates', { ...base, origin: o, one_way: true, departure_at: f, unique: !h }]); ni++; }
+  }
+  if (!lista.length) return { vuelos: [], fallos: 0 };
+  if (pag !== 5) for (let f = d0; f < mas(d0, 31); f = mas(f, 1)) lista.push(['prices_for_dates', { ...base, destination: o, one_way: true, departure_at: f, unique: !h }]);
+  const { filas, fallos } = await varias(env, lista), bien = (a, b) => { const n = Math.round((b - a) / DIA); return n >= min && n <= max && medio(a, b, ini, fin); };
+  if (pag === 5) { for (const f of filas) for (const v of f) if (v.d !== o && !(mejor[v.d]?.p <= v.p) && bien(dia(v.dep), dia(v.ret)) && cabe(v, h)) { delete v.link; v.x = 1; mejor[v.d] = v; } }
+  else {
+    const idas = {}; for (const f of filas.slice(0, ni)) for (const v of f) if (v.d !== o) { v.t = dia(v.dep); (idas[v.d] ||= []).push(v); }
+    for (const f of filas.slice(ni)) for (const b of f) { const t = dia(b.dep); for (const i of idas[b.o] || []) { const p = i.p + b.p; if (mejor[b.o]?.p <= p || !bien(i.t, t) || !cabe({ dep: i.dep, ret: b.dep, min: i.min, minV: b.min }, h)) continue; mejor[b.o] = { d: b.o, p, air: i.air, airV: b.air, dep: i.dep, ret: b.dep, esc: i.esc, escV: b.esc, min: i.min, minV: b.min, v: i.v, x: 1, s: 1 }; } }
+  }
+  return { vistos: filas.reduce((s, f) => s + f.length, 0), destinos: Object.keys(mejor).length, vuelos: Object.values(mejor).sort((a, b) => a.p - b.p), fallos };
+}
+
 // Escapadas: todas las semanas del año con el día y la hora de salida y de vuelta que se quieran (0 domingo ... 6 sábado). Sin destino va en 4 partes de 13 semanas
 const hora = s => Number(s.slice(11, 13));
 async function escapadas({ o, d, sal, hs, vue, hv, pag, directo, h }, env) {
@@ -217,7 +236,7 @@ function leer(u) {
 
 export default {
   // De 4 a 5 (hora UTC), los precios normales; de 6 a 7, los avisos al móvil
-  async scheduled(ev, env) { await (new Date(ev.scheduledTime).getUTCHours() < 6 ? madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, varias, cabe, mas, mes, sigue, hoy, dias })); },
+  async scheduled(ev, env) { await (new Date(ev.scheduledTime).getUTCHours() < 6 ? madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, antes, medio, limites, previo, varias, cabe, mas, mes, sigue, hoy, dias })); },
   async fetch(req, env) {
     const u = new URL(req.url), origen = req.headers.get('Origin'), cab = { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin', 'Cache-Control': 'no-store' };
     if (WEBS.includes(origen)) cab['Access-Control-Allow-Origin'] = origen;
@@ -242,7 +261,7 @@ export default {
       }
       const q = leer(u);
       if (q.error) return out(q, 400);
-      if (u.pathname === '/explorar') return out(await (q.entero && q.vuelta && q.max ? q.pag > 2 ? pasos : estancia : explorar)(q, env));
+      if (u.pathname === '/explorar') return out(await (q.entero && q.vuelta && q.max ? q.pag > 4 ? antes : q.pag > 2 ? pasos : estancia : explorar)(q, env));
       if (!iata(q.d) || q.d === q.o) return out({ error: 'Falta el destino (d), por ejemplo d=ROM' }, 400);
       if (u.pathname === '/google') return env.SERPAPI_KEY && env.DB ? out(await google(q, env)) : out({ error: 'Falta configurar Google Flights' }, 500);
       if (u.pathname === '/skyscanner') return env.SERPAPI_KEY && env.DB ? out(await skyscanner(q, env)) : out({ error: 'Falta configurar Skyscanner' }, 500);
