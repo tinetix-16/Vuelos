@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.21 · 2026-12-25 05:40">
+<meta name="app-version" content="v0.22 · 2026-12-25 06:20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -285,9 +285,9 @@ const pickList=()=>{list=raw.filter(b=>vale(b.f.stops.length)&&(!b.t||cabeT(b.t,
 const conts=()=>{$('cont').innerHTML=Object.entries(CONT).map(([k,[n,c,i,l]])=>`<button data-z="${k}"${l?` aria-label="${l}"`:''} aria-pressed="${!S.off.includes(k)}" style="--c:${c};--i:${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12.500l3.500 3.500L17 9"/></svg>${n}</button>`).join('')}
 async function explore(){
   form();const n=++turnNo,q={o:S.o,dep:S.dep,ret:S.ret,flex:S.flex,direct:S.direct,...(S.month&&{month:S.month,dias:S.dias}),...(S.fin&&escapa(S)),...(misH()&&{hor:S.hor})},key=JSON.stringify(q);stale='';$('pick').hidden=true;
-  const ini=performance.now(),vivas=S.view==='bub'&&VI.isConnected&&!$('v-explorar').hidden&&N.length;if(vivas){cancelAnimationFrame(raf);raf=0;const L=N;N=[];drawn='';explota(L,.18)}
-  normales();const slow=setTimeout(()=>{if(n===turnNo)$('res').innerHTML=wait(S.fin?'Mirando todas las escapadas del año':'Buscando vuelos desde '+C(q.o))},vivas&&!calm.matches?720:60);
-  try{const v=await askAll(q);if(vivas&&!calm.matches)await new Promise(r=>setTimeout(r,Math.max(0,430-(performance.now()-ini))));if(n!==turnNo)return;raw=asList(q.o,v);if(q.month)for(const b of raw)b.x=1;keep.set(key,raw)}
+  const ini=performance.now(),vivas=S.view==='bub'&&VI.isConnected&&!$('v-explorar').hidden&&N.length;if(vivas){cancelAnimationFrame(raf);raf=0;const L=N;N=[];drawn='';despide(L)}
+  normales();const slow=setTimeout(()=>{if(n===turnNo)$('res').innerHTML=wait(S.fin?'Mirando todas las escapadas del año':'Buscando vuelos desde '+C(q.o))},vivas&&!calm.matches?1500:60);
+  try{const v=await askAll(q);if(vivas&&!calm.matches)await new Promise(r=>setTimeout(r,Math.max(0,1150-(performance.now()-ini))));if(n!==turnNo)return;raw=asList(q.o,v);if(q.month)for(const b of raw)b.x=1;keep.set(key,raw)}
   catch(e){if(n!==turnNo)return;const k=keep.get(key);
     if(!k){clearTimeout(slow);raw=list=[];$('res').innerHTML=oops(e,'again');$('again').onclick=explore;return}
     raw=k.v;stale='Sin conexión: precios guardados el '+new Date(k.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}
@@ -304,7 +304,7 @@ const info=b=>esc(b.f.stops.length)+(b.f.min?', '+dur(b.f.min):'');
 function pickBar(){const b=list.find(x=>x.d===sel);
   $('pick').hidden=!b;
   if(!b)return;const k=notaB(b),m=NORM[b.d];
-  $('pick').innerHTML=`<div><h2>${C(b.d)}, ${eur(b.f.p)}${k?` <span class="nota ${k}">${k==='n'?NOTA.n:NOTA[k]+' '+pctB(b)}</span>`:''}</h2><p class="mut">${b.x||libre()?'':'Otras fechas: '}${span(b.dep,b.ret)}. ${info(b)}</p><p class="mut">${[m&&`Lo normal, ${eur(m)}`+(b.f.e?' sin maleta':''),b.f.e&&`Maleta, ${eur(b.f.e)}`,b.sem>1&&b.sem+' fines de semana'].filter(Boolean).join('. ')}&nbsp;</p></div><button class="btn" data-fly="${b.d}">Ver vuelos</button>`;
+  $('pick').innerHTML=`<div><h2>${C(b.d)}, ${eur(b.f.p)}${k?` <span class="nota ${k}">${k==='n'?NOTA.n:NOTA[k]+' '+pctB(b)}</span>`:''}</h2><p class="mut">${libre()?'':b.x?'Tus fechas: ':'Otras fechas: '}${span(b.dep,b.ret)}. ${info(b)}</p><p class="mut">${[m&&`Lo normal, ${eur(m)}`+(b.f.e?' sin maleta':''),b.f.e&&`Maleta, ${eur(b.f.e)}`,b.sem>1&&b.sem+' fines de semana'].filter(Boolean).join('. ')}&nbsp;</p></div><button class="btn" data-fly="${b.d}">Ver vuelos</button>`;
 }
 function results(){
   const L=list.filter(b=>S.view!=='list'||!S.max||b.f.p<=S.max);
@@ -334,10 +334,10 @@ const title=(L,sub,lo,hi,sym,names)=>{const a=L[0].f.p,z=L.at(-1).f.p,[m,q,p]=ZB
 const per=()=>Lv.length<=24?Lv.length:20,pages=()=>Math.ceil(Lv.length/per());
 /* Las burbujas se pintan en un lienzo: esferas de cristal con la luz arriba a la izquierda. El brillo resbala según dónde está cada una y hacia dónde va, y el texto se mueve un pelín al revés */
 const LZ=document.createElement('canvas'),X=LZ.getContext('2d'),VTA=Math.PI*2,rnd=Math.random,ra=n=>n.r*n.s*(n.gx||1);LZ.setAttribute('aria-hidden','true');G.append(LZ);
-let EX=[],AB=[],tp=0,nit=3,lento=0; // nit: nitidez; baja a 2 si el móvil no llega a unas 25 imágenes por segundo
+let EX=[],AB=[],ESP=[],tp=0,nit=3,lento=0; // nit: nitidez; baja a 2 si el móvil no llega a unas 25 imágenes por segundo
 const mide=()=>{const w=G.clientWidth;if(!w)return;const k=Math.min(nit,devicePixelRatio||1)*w/WD,a=Math.round(WD*k),h=Math.round(BH*k);if(LZ.width!==a||LZ.height!==h){LZ.width=a;LZ.height=h}X.setTransform(k,0,0,k,0,0)};
 const osc=(c,q)=>'rgb('+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*q)).join()+')';
-function luz(n,k){const l=v=>Math.max(-.22,Math.min(.22,v*.006));let x=-.34-(n.x-WD/2)/WD*.6-l(n.vx||0),y=-.42-(n.y-BH/2)/BH*.48-l(n.vy||0);const m=Math.hypot(x,y);if(m>.74){x*=.74/m;y*=.74/m}n.hx??=x;n.hy??=y;n.hx+=(x-n.hx)*k;n.hy+=(y-n.hy)*k}
+function luz(n,k){const gi=n.me&&!calm.matches?tp/1000*2.1:0;const l=v=>Math.max(-.22,Math.min(.22,v*.006));let x=-.34-(n.x-WD/2)/WD*.6-l(n.vx||0),y=-.42-(n.y-BH/2)/BH*.48-l(n.vy||0);if(gi){x+=Math.sin(gi)*.24;y+=Math.cos(gi)*.14}const m=Math.hypot(x,y);if(m>.74){x*=.74/m;y*=.74/m}n.hx??=x;n.hy??=y;n.hx+=(x-n.hx)*k;n.hy+=(y-n.hy)*k}
 const disco=(x,y,q)=>{X.beginPath();X.arc(x,y,Math.max(0,q),0,VTA)};
 function esfera(n,q){const c=n.c,hx=n.hx*q,hy=n.hy*q,an=Math.atan2(n.hy,n.hx);disco(0,0,q-.4);X.fillStyle='#18181B';X.fill();disco(0,0,q);
   if(n.me)X.fillStyle=c;else{const f=X.createRadialGradient(-hx*.25,-hy*.25,q*.1,0,0,q);f.addColorStop(0,c+'A8');f.addColorStop(.72,c+'D8');f.addColorStop(1,c);X.fillStyle=f}X.fill();
@@ -345,11 +345,11 @@ function esfera(n,q){const c=n.c,hx=n.hx*q,hy=n.hy*q,an=Math.atan2(n.hy,n.hx);di
   const l=X.createRadialGradient(hx,hy,0,hx,hy,q*.85);l.addColorStop(0,'rgba(255,255,255,.5)');l.addColorStop(.35,'rgba(255,255,255,.13)');l.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=l;X.fill();
   X.lineCap='round';X.beginPath();X.arc(0,0,q*.93,an+Math.PI-.8,an+Math.PI+.8);X.strokeStyle='rgba(255,255,255,.34)';X.lineWidth=q*.045;X.stroke();disco(0,0,q-.8);X.strokeStyle=`rgba(255,255,255,${n.me?.6:.3})`;X.lineWidth=n.me?1.6:1.3;X.stroke();
   X.beginPath();X.arc(0,0,q*.895,an-.38,an+.24);X.strokeStyle=X.fillStyle='rgba(255,255,255,.95)';X.lineWidth=q*.062;X.stroke();disco(Math.cos(an+.45)*q*.895,Math.sin(an+.45)*q*.895,q*.036);X.fill()}
-/* Precio, nombre, borde de «tus fechas» y porcentaje. z: escala respecto al tamaño de reposo */
-function rotulo(n,q){const z=q/n.r0,t=n.t;if(n.an){disco(0,0,q-3.5);X.strokeStyle=n.k;X.lineWidth=1.6;X.stroke()}
-  X.save();X.scale(z,z);X.textAlign='center';if(n.mk){const [tt,m]=n.mk,f=Math.max(9.5,Math.min(14,n.r0*.24))*(n.r/n.r0)/(z||1)*Math.min(1,n.s),h=f*1.45;X.font='800 '+f+'px'+FT;const w=X.measureText(tt).width+f*.9,y=n.r0-h/2+1;X.beginPath();X.roundRect?X.roundRect(-w/2,y-h/2,w,h,h*.3):X.rect(-w/2,y-h/2,w,h);X.fillStyle=MK[m];X.fill();X.strokeStyle='#fff';X.lineWidth=1.4;X.stroke();X.fillStyle='#fff';X.fillText(tt,0,y+f*.36)}
+/* Precio, nombre y porcentaje. z: escala respecto al tamaño de reposo */
+function rotulo(n,q){const z=q/n.r0,t=n.t;X.save();X.scale(z,z);X.textAlign='center';if(n.mk){const [tt,m]=n.mk,f=Math.max(9.5,Math.min(14,n.r0*.24))*(n.r/n.r0)/(z||1)*Math.min(1,n.s),h=f*1.45;X.font='800 '+f+'px'+FT;const w=X.measureText(tt).width+f*.9,y=n.r0-h/2+1;X.beginPath();X.roundRect?X.roundRect(-w/2,y-h/2,w,h,h*.3):X.rect(-w/2,y-h/2,w,h);X.fillStyle=MK[m];X.fill();X.strokeStyle='#fff';X.lineWidth=1.4;X.stroke();X.fillStyle='#fff';X.fillText(tt,0,y+f*.36)}
   X.translate(-n.hx*n.r0*.06,-n.hy*n.r0*.06);X.fillStyle=n.k;X.font='800 '+t.f1+'px'+FT;X.fillText(n.pr,0,t.y1);X.font='600 '+t.f2+'px'+FT;t.l.forEach((l,i)=>X.fillText(l,0,t.ys[i]));X.restore()}
-function pinta(n){const q=ra(n);if(q<.6)return;X.save();X.translate(n.x,n.y);const w=(n.wb||0)*Math.sin(n.wt||0);if(w){X.rotate(n.wa);X.scale(1+w,1-w);X.rotate(-n.wa)}X.rotate((n.g||0)*.01745);esfera(n,q);if(q>8)rotulo(n,q);
+/* La elegida se distingue por el movimiento: late, tiembla como gelatina y suelta una onda suave */
+function pinta(n){const q=ra(n);if(q<.6)return;X.save();X.translate(n.x,n.y);if(n.me&&!calm.matches){const t=tp/1000,o=t%1.9/1.9;disco(0,0,q+1+o*13);X.strokeStyle=n.c==='#000000'?'#A6A6B0':n.c;X.globalAlpha=.75*(1-o)**1.5*Math.min(1,n.s);X.lineWidth=3.2*(1-o)+.4;X.stroke();X.globalAlpha=1;const l=1+.028*Math.sin(t*3.6),e=.034*Math.sin(t*5.2);X.scale(l,l);X.rotate(t*.9);X.scale(1+e,1-e);X.rotate(-t*.9)}const w=(n.wb||0)*Math.sin(n.wt||0);if(w){X.rotate(n.wa);X.scale(1+w,1-w);X.rotate(-n.wa)}X.rotate((n.g||0)*.01745);esfera(n,q);if(q>8)rotulo(n,q);
   if(n.pu){const p=n.pu.t/.6,a=n.pu.a-(n.g||0)*.01745;disco(0,0,q);X.clip();disco(Math.cos(a)*q*(1-p)*.6,Math.sin(a)*q*(1-p)*.6,q*(.45+p*1.1));X.globalAlpha=.32*(1-p);X.fillStyle=n.pu.c;X.fill()}X.restore()}
 const tiembla=(n,f,a)=>{if(f>(n.wb||0)){n.wb=f;n.wa=a;if(!n.wt)n.wt=0}};
 /* La que se va explota como una pompa: se abre un agujero, la película se recoge hacia el otro lado soltando gotas y el aire empuja a las vecinas */
@@ -367,31 +367,41 @@ function puente(a,qa,b,qb,col){const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m
   const an=Math.atan2(dy,dx),mm=Math.acos((qa-qb)/d),v=.5*Math.min(1,(mx-d)/14),w1=u1+(mm-u1)*v,w2=u2+(Math.PI-u2-mm)*v,P=(c,q,r)=>[c.x+Math.cos(q)*r,c.y+Math.sin(q)*r],a1=an+w1,a2=an-w1,b1=an+Math.PI-w2,b2=an-Math.PI+w2,p1=P(a,a1,qa),p2=P(a,a2,qa),p3=P(b,b1,qb),p4=P(b,b2,qb),
     h=Math.min(1.2,Math.hypot(p1[0]-p3[0],p1[1]-p3[1])/(qa+qb))*Math.min(1,d*2/(qa+qb)),H=Math.PI/2,m=(p,q,l)=>[p[0]+Math.cos(q)*l,p[1]+Math.sin(q)*l];
   X.beginPath();X.moveTo(...p1);X.bezierCurveTo(...m(p1,a1-H,qa*h),...m(p3,b1+H,qb*h),...p3);X.lineTo(...p4);X.bezierCurveTo(...m(p4,b2-H,qb*h),...m(p2,a2+H,qa*h),...p2);X.closePath();X.fillStyle=col;X.fill()}
-function absorbe(a,dt){const b=N.find(n=>n.b.d===a.ab);if(!b){explota([a],0);return false}a.at+=dt;const t=a.at,an=Math.atan2(a.y-b.y,a.x-b.x),toca=a.q0+ra(b)+5,p=Math.max(0,Math.min(1,(t-.3)/.6)),q=p*p*(3-2*p),d=t<.3?a.d0+(toca-a.d0)*(1-(1-t/.3)**3):toca*(1-q);
-  a.x=b.x+Math.cos(an)*d;a.y=b.y+Math.sin(an)*d;a.s=a.q0/a.r*(1-.55*q);if(p){b.gx=Math.max(b.gx||1,1+(a.gg-1)*q);if(p>.25)tiembla(b,.05,an)}
+function absorbe(a,dt){const b=ESP.find(n=>n.b.d===a.ab)||N.find(n=>n.b.d===a.ab);if(!b){explota([a],0);return false}a.at+=dt;const t=a.at,an=Math.atan2(a.y-b.y,a.x-b.x),toca=a.sube?Math.min(a.d0,a.q0+ra(b)+5):a.q0+ra(b)+5,p=Math.max(0,Math.min(1,(t-.35)/.75)),q=p*p*(3-2*p),d=t<.35?a.d0+(toca-a.d0)*(1-(1-Math.max(0,t)/.35)**3):toca*(1-q);
+  a.x=b.x+Math.cos(an)*d;a.y=b.y+Math.sin(an)*d;a.s=a.q0/a.r*(1-(1-.45*Math.min(1,ra(b)/a.q0))*q);if(p){b.gx=Math.max(b.gx||1,1+(a.gg-1)*q);if(p>.25)tiembla(b,.05,an)}
   let f=osc(a.c,.8);if(p){f=X.createLinearGradient(b.x+Math.cos(an)*b.r*.7,b.y+Math.sin(an)*b.r*.7,a.x,a.y);f.addColorStop(0,osc(b.c,.8));f.addColorStop(1,osc(a.c,.8))}pinta(a);puente(a,ra(a),b,ra(b),f);
   if(p<1)return true;b.wb=.1;b.wa=an;b.pu={t:0,c:a.c,a:an};return false}
-/* De las que se van, algunas de las que tienen al lado una mayor que se queda acaban dentro de ella; las demás explotan */
-function despide(L){if(calm.matches||!L.length)return;const ex=[],usadas=new Set();let falta=L.length>2;for(const a of L.sort(()=>rnd()-.5)){let m=null;for(const b of N)if(b.v&&b.r0>a.r&&!usadas.has(b.b.d)){const d=Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r;if(d<45&&(!m||d<m.d))m={b,d}}
-    if(m&&a.s>.9&&(falta||rnd()<.5)){falta=false;usadas.add(m.b.b.d);const q0=a.r*a.s;Object.assign(a,{ab:m.b.b.d,at:-rnd()*.12,q0,d0:Math.hypot(a.x-m.b.x,a.y-m.b.y),gx:1,gg:Math.min(1.25,Math.sqrt(1+.75*(q0/m.b.r0)**2))});AB.push(a)}else ex.push(a)}
-  explota(ex)}
-function efectos(){raf=0;if(!G.isConnected||document.hidden){EX=[];AB=[];return}put();if(EX.length||AB.length)raf=requestAnimationFrame(efectos)}
+/* Al subir de precio: las pequeñas entran en las grandes que tienen cerca, y esas grandes, en las burbujas nuevas */
+function absorbeTodas(L){const V=L.filter(n=>n.s>.3).sort((a,b)=>b.r0-a.r0),B=[],max=Math.max(1,Math.round(V.length*.32));
+  for(const hueco of [60,20,-999])for(const n of V)if(B.length<max&&!B.includes(n)&&B.every(b=>Math.hypot(n.x-b.x,n.y-b.y)-n.r-b.r>hueco))B.push(n);
+  for(const b of B){b.tot=0;b.sube=1}
+  for(const a of V.filter(n=>!B.includes(n)).reverse()){const d=b=>Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r,b=B.reduce((m,b)=>d(b)<d(m)?b:m),q0=a.r*a.s;b.tot+=(q0/b.r0)**2;Object.assign(a,{ab:b.b.d,at:-Math.min(.35,Math.max(0,d(b))*.004)-rnd()*.08,q0,d0:Math.hypot(a.x-b.x,a.y-b.y),gx:1,gg:Math.min(1.35,Math.sqrt(1+.6*b.tot))});AB.push(a)}
+  ESP.push(...B);if(!raf)efectos()}
+function alasNuevas(e){let m=null;for(const n of N){if(n.s<.85)continue;const d=Math.hypot(e.x-n.x,e.y-n.y)-n.r;if(!m||d<m.d)m={n,d}}if(!m)return;const q0=ra(e);Object.assign(e,{ab:m.n.b.d,at:0,q0,s:1,r:q0,gx:1,d0:Math.hypot(e.x-m.n.x,e.y-m.n.y),gg:1.12});ESP=ESP.filter(x=>x!==e);AB.push(e)}
+/* De las que se van, más o menos una de cada tres acaba dentro de una vecina mayor y las demás explotan. Si la mayor también se va, espera a tragarse a la pequeña y luego explota ella */
+function despide(L,k){if(calm.matches||!L.length||!G.isConnected)return;if(k<0)return explota(L);if(k>0)return absorbeTodas(L);const come=new Set(),dentro=new Set(),max=Math.max(1,Math.round(L.length*.35));
+  for(const a of [...L].sort(()=>rnd()-.5)){if(dentro.size>=max)break;if(come.has(a)||a.s<.9)continue;let m=null;
+    for(const b of [...N.filter(n=>n.v),...L]){const q=b.r0;if(b===a||q<=a.r0*1.02||come.has(b)||dentro.has(b)||b.s<.5)continue;const d=Math.hypot(a.x-b.x,a.y-b.y)-a.r-b.r;if(d<50&&(!m||d<m.d))m={b,d}}
+    if(!m)continue;const b=m.b,q0=a.r*a.s;come.add(b);dentro.add(a);Object.assign(a,{ab:b.b.d,at:-rnd()*.15,q0,d0:Math.hypot(a.x-b.x,a.y-b.y),gx:1,gg:Math.min(1.25,Math.sqrt(1+.75*(q0/b.r0)**2))});AB.push(a)}
+  ESP.push(...L.filter(n=>come.has(n)));explota(L.filter(n=>!come.has(n)&&!dentro.has(n)));if(!raf)efectos()}
+function efectos(){raf=0;if(!G.isConnected||document.hidden){EX=[];AB=[];ESP=[];return}put();if(EX.length||AB.length||ESP.length)raf=requestAnimationFrame(efectos)}
 const put=()=>{const w=performance.now(),dt=Math.min(.04,(w-tp)/1000);if(w-tp<300&&nit>2&&(lento=Math.max(0,lento+(w-tp>40?1:-1)))>45)nit=2;tp=w;mide();X.clearRect(0,0,WD,BH);
-  for(const n of N){luz(n,calm.matches?1:Math.min(1,dt*4));n.wb=n.wb>.002?n.wb*Math.exp(-dt*3.2):0;n.wt=n.wb?(n.wt||0)+dt*15:0;if(n.gx>1){n.gx+=(1-n.gx)*dt*1.1;if(n.gx<1.002)n.gx=1}if(n.pu&&(n.pu.t+=dt)>=.6)n.pu=null}
-  const A=AB;AB=[];const sigue=A.filter(a=>absorbe(a,dt));AB.push(...sigue);const L=[...N].sort((a,b)=>a.me-b.me);for(const n of L)pinta(n);const E=EX;EX=[];const quedan=E.filter(o=>estalla(o,dt));EX.push(...quedan)};
+  for(const n of [...N,...ESP,...AB]){luz(n,calm.matches?1:Math.min(1,dt*4));n.wb=n.wb>.002?n.wb*Math.exp(-dt*3.2):0;n.wt=n.wb?(n.wt||0)+dt*15:0;if(n.gx>1){n.gx+=(1-n.gx)*dt*1.1;if(n.gx<1.002)n.gx=1}if(n.pu&&(n.pu.t+=dt)>=.6)n.pu=null}
+  const A=AB;AB=[];const sigue=A.filter(a=>absorbe(a,dt));AB.push(...sigue);const listas=ESP.filter(e=>!AB.some(a=>a.ab===e.b.d)&&!(e.pu&&e.pu.t<.25));for(const e of listas)if(e.sube&&N.length)alasNuevas(e);const fin=listas.filter(e=>!e.sube||!N.length);ESP=ESP.filter(e=>!fin.includes(e));explota(fin,0);const L=[...N,...ESP].sort((a,b)=>a.me-b.me);for(const n of L)pinta(n);const E=EX;EX=[];const quedan=E.filter(o=>estalla(o,dt));EX.push(...quedan)};
 document.fonts?.ready.then(()=>{if(!raf&&N.length&&G.isConnected)put()});addEventListener('resize',()=>{if(!raf&&N.length&&G.isConnected)put()});
 const infla=x=>{x=Math.max(0,Math.min(1,x))-1;return 1+2.4*x**3+1.4*x*x};
 function bub(from){cancelAnimationFrame(raf);raf=-1;const vieja=new Map((G.isConnected?N:[]).map(n=>[n.b.d,n]));const n=per(),L=Lv.slice(pg*n,(pg+1)*n);
   const R=L.map((b,k)=>Math.max(Math.min(56,Math.max(...C(b.d).split(/[ -]/).map(q=>tw(q,'600 11.5px')))/1.8),52-24*(k/Math.max(1,L.length-1))**.7));
   const fit=Math.min(1.5,Math.sqrt(.6*WD*BH/R.reduce((t,q)=>t+3.1416*(q+1.5)**2,0))); // crecen o encogen todas por igual para llenar el sitio que hay
   N=L.map((b,k)=>{const rd=R[k]*fit,a=k*2.4,q=26*Math.sqrt(k),v=vieja.get(b.d);vieja.delete(b.d);
-    const a0=rnd()*VTA,v0=7+rnd()*7;return {b,r:rd,pr:eur(b.f.p),an:b.x&&!libre(),vx:v?v.vx:Math.cos(a0)*v0,vy:v?v.vy:Math.sin(a0)*v0,fa:v?v.fa:rnd()*VTA,fv:v?v.fv:.35+rnd()*.4,g:v?v.g:0,hx:v?.hx,hy:v?.hy,gx:v?v.gx:1,wb:v?v.wb:0,wa:v?v.wa:0,wt:v?v.wt:0,x:v?v.x:195+q*Math.cos(a),y:v?Math.min(BH-rd,v.y):BH/2+q*Math.sin(a),v:v?v.r0/rd:0,s:calm.matches?1:v?v.r0/rd:0,w:4+k*1.6,t:encaja(eur(b.f.p),C(b.d),(b.x&&!libre()?rd-4:rd)-(MK[notaB(b)]?4:0),MK[notaB(b)]?-.2:0)}});
-  skin();despide([...vieja.values()]);put();let k=0,t1=performance.now();
-  const run=()=>{const w=performance.now(),dt=Math.min(.05,(w-t1)/1000);t1=w;for(const n of N)n.s=n.v?1+(n.v-1)*Math.max(0,1-k/26)**2:infla((k-n.w)/26);deriva(dt);for(let i=0;i<2;i++)step(Math.max(.012,.05*(1-k/110)));put();if((k+=dt*60)<120)raf=requestAnimationFrame(run);else flota()};
+    const a0=rnd()*VTA,v0=7+rnd()*7;return {b,r:rd,pr:eur(b.f.p),vx:v?v.vx:Math.cos(a0)*v0,vy:v?v.vy:Math.sin(a0)*v0,fa:v?v.fa:rnd()*VTA,fv:v?v.fv:.35+rnd()*.4,g:v?v.g:0,hx:v?.hx,hy:v?.hy,gx:v?v.gx:1,wb:v?v.wb:0,wa:v?v.wa:0,wt:v?v.wt:0,x:v?v.x:195+q*Math.cos(a),y:v?Math.min(BH-rd,v.y):BH/2+q*Math.sin(a),v:v?v.r0/rd:0,s:calm.matches?1:v?v.r0/rd:0,w:4+k*1.6,t:encaja(eur(b.f.p),C(b.d),rd-(MK[notaB(b)]?4:0),MK[notaB(b)]?-.2:0)}});
+  skin();despide([...vieja.values()],from);put();if(ESP.length)for(const n of N)if(!n.v)n.w+=58;let k=0,t1=performance.now();
+  const run=()=>{const w=performance.now(),dt=Math.min(.05,(w-t1)/1000);t1=w;for(const n of N)n.s=n.v?1+(n.v-1)*Math.max(0,1-k/26)**2:infla((k-n.w)/26);deriva(dt);for(let i=0;i<2;i++)step(Math.max(.012,.05*(1-k/110)));put();if((k+=dt*60)<(ESP.length?170:145))raf=requestAnimationFrame(run);else flota()};
   if(calm.matches){for(let i=0;i<400;i++)step(.03);put()}else raf=requestAnimationFrame(run);
-  const np=pages(),k1=L.filter(b=>b.x).length;title(L,stale||(np>1?(k1&&!libre()?'':'Grupo ')+`${pg+1} de ${np}`:Lv.length+(Lv.length===1?' destino':' destinos'))+(k1&&k1<Lv.length&&!libre()?'. Con borde, tus fechas':''),!pg,pg>=np-1,'‹›',['Precios más bajos','Precios más altos'])}
+  const np=pages();title(L,stale||(np>1?`Grupo ${pg+1} de ${np}`:Lv.length+(Lv.length===1?' destino':' destinos')),!pg,pg>=np-1,'‹›',['Precios más bajos','Precios más altos'])}
 function step(g){for(const n of N)if(!n.hold){n.x+=(195-n.x)*g*.8;n.y+=(BH/2-n.y)*g*.7}
   for(let q=0;q<5;q++){for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++){const a=N[i],b=N[j],dx=b.x-a.x,dy=b.y-a.y,m=Math.hypot(dx,dy)||.1,o=ra(a)+ra(b)+3-m;if(o>0){const ux=dx/m*o/2,uy=dy/m*o/2;if(!a.hold){a.x-=ux;a.y-=uy}if(!b.hold){b.x+=ux;b.y+=uy}}}
+    for(const o of [...ESP,...AB])for(const n of N){if(n.hold||o.ab===n.b.d)continue;const dx=n.x-o.x,dy=n.y-o.y,m=Math.hypot(dx,dy)||.1,f=ra(n)+ra(o)+3-m;if(f>0){n.x+=dx/m*f;n.y+=dy/m*f}} // las que se están yendo hacen de obstáculo
     for(const n of N){const z=ra(n)+2;n.x=Math.min(WD-z,Math.max(z,n.x));n.y=Math.min(BH-z,Math.max(z,n.y))}}}
 const MK={g:'#0B7A4B',c:'#B3261E'}; // si el precio es normal, no se marca
 /* La seleccionada conserva su color y crece un poco; las demás bajan de intensidad */
