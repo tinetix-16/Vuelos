@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.32 · 2026-12-25 12:30">
+<meta name="app-version" content="v0.33 · 2026-12-25 12:55">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -520,8 +520,9 @@ async function inclina(){if(IN.on)return '';const D=window.DeviceOrientationEven
   try{if(D.requestPermission&&await D.requestPermission()!=='granted')return 'El móvil no ha dado permiso. Cierra la app del todo, ábrela y vuelve a activarlo.'}catch{return 'Toca otra vez para dar permiso.'}
   IN.on=true;IN.b0=null;IN.t=0;addEventListener('deviceorientation',gira);return ''}
 const quieto=()=>{removeEventListener('deviceorientation',gira);Object.assign(IN,{on:false,x:0,y:0})};
-if(S.incl&&!calm.matches){if(window.DeviceOrientationEvent?.requestPermission)document.addEventListener('click',()=>{if(S.incl)inclina()},{once:true});else inclina()}
-$('incl').checked=!!S.incl;$('incl').onchange=async e=>{const on=e.target.checked;$('inclt').textContent='';if(!on){S.incl=false;save();return quieto()}const m=calm.matches?'Tu móvil tiene activado «Reducir movimiento», así que las burbujas están quietas.':await inclina();S.incl=!m;e.target.checked=!m;save();$('inclt').textContent=m||'Listo. Inclina el móvil en Explorar.'};
+/* El iPhone olvida este permiso al cerrar la app. Para no preguntar cada vez, ahí solo se pide al marcar la casilla y dura hasta que se cierra */
+const PIDE=!!window.DeviceOrientationEvent?.requestPermission;if(PIDE)S.incl=false;else if(S.incl&&!calm.matches)inclina();
+$('incl').checked=!!S.incl;$('incl').onchange=async e=>{const on=e.target.checked;$('inclt').textContent='';if(!on){S.incl=false;save();return quieto()}const m=calm.matches?'Tu móvil tiene activado «Reducir movimiento», así que las burbujas están quietas.':await inclina();S.incl=!m;e.target.checked=!m;save();$('inclt').textContent=m||(PIDE?'Listo, hasta que cierres la app. El iPhone pide permiso cada vez.':'Listo. Inclina el móvil en Explorar.')};
 function deriva(dt){const pesa=Math.min(1,Math.hypot(IN.x,IN.y)*2),reb=-(.95-.6*pesa);for(const n of N){n.fa+=n.fv*dt;n.g+=(Math.sin(n.fa)*4-n.g)*Math.min(1,dt*1.5);if(n.hold)continue;
     const v=Math.hypot(n.vx,n.vy)||.1,k=v>15||pesa>.1?1-1.5*dt:v<7?1+1.2*dt:1;n.vx=n.vx*k+IN.x*62*dt;n.vy=n.vy*k+IN.y*62*dt;n.x+=n.vx*dt;n.y+=n.vy*dt;
     const z=ra(n)+2;if((n.x<=z&&n.vx<0)||(n.x>=WD-z&&n.vx>0))n.vx*=reb;if((n.y<=z&&n.vy<0)||(n.y>=BH-z&&n.vy>0))n.vy*=reb}
