@@ -207,7 +207,7 @@ async function ruta({ o, d, ida, vuelta, directo, entero }, env) {
 }
 
 // Google Flights (SerpApi): precios de ahora. Cada búsqueda gasta del cupo gratuito, así que se guarda 6 horas y hay un tope diario.
-const TOPE = 24;
+const TOPE = 60;
 async function google({ ida, vuelta, directo, oa, da }, env) {
   const k = [oa, da, ida, vuelta, directo ? 1 : 0].join('|'), ya = Date.now();
   const g = await env.DB.prepare('SELECT t, r FROM busquedas WHERE k = ?').bind(k).first();
@@ -264,7 +264,7 @@ async function skyscanner({ o, d, ida, vuelta, directo }, env) {
 
 // Google Flights para completar lo que Aviasales no tiene. Cada consulta gasta una sola búsqueda y se guarda un día.
 // Las que hace la app por su cuenta (auto) paran antes de agotar el cupo, para que siempre queden para las que se piden a mano
-const cupo = async env => { const r = await env.DB.prepare('SELECT coalesce(sum(n), 0) mes, coalesce(sum(CASE WHEN dia = ? THEN n END), 0) hoy FROM uso WHERE dia LIKE ?').bind(hoy(), mes(hoy()) + '%').first(); return r.mes < 180 && r.hoy < 16; };
+const cupo = async env => { const r = await env.DB.prepare('SELECT coalesce(sum(n), 0) mes, coalesce(sum(CASE WHEN dia = ? THEN n END), 0) hoy FROM uso WHERE dia LIKE ?').bind(hoy(), mes(hoy()) + '%').first(); return r.mes < 200 && r.hoy < 45; };
 async function guardado(env, k, auto, fn) {
   const g = await env.DB.prepare('SELECT t, r FROM busquedas WHERE k = ?').bind(k).first(), ya = Date.now();
   if (g && ya - g.t < DIA) return { ...JSON.parse(g.r), t: g.t };

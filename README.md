@@ -2,7 +2,7 @@
 
 Buscador de vuelos personal: origen, fechas y destino opcional, con los destinos por precio, en burbujas o en lista.
 
-**Estado: v0.36.** Los precios son reales, vistos por usuarios de Aviasales en los últimos días. Las búsquedas se guardan solo en el navegador. Si se activan, los avisos se guardan también en la base de datos del Worker, que mira los precios cada mañana y manda la notificación (`worker/avisos.js`). Quien entra con Google (`worker/cuenta.js`) tiene los mismos avisos y sitios en todos sus dispositivos; en el servidor solo quedan el número de cuenta de Google, los avisos y los sitios. El tiempo habitual de cada destino es de NASA POWER (`worker/clima.js`) y, si falta alguna ciudad, de Open-Meteo.
+**Estado: v0.37.** Los precios son reales, vistos por usuarios de Aviasales en los últimos días. Las búsquedas se guardan solo en el navegador. Si se activan, los avisos se guardan también en la base de datos del Worker, que mira los precios cada mañana y manda la notificación (`worker/avisos.js`). Quien entra con Google (`worker/cuenta.js`) tiene los mismos avisos y sitios en todos sus dispositivos; en el servidor solo quedan el número de cuenta de Google, los avisos y los sitios. El tiempo habitual de cada destino es de NASA POWER (`worker/clima.js`) y, si falta alguna ciudad, de Open-Meteo.
 
 - `index.html`: la app entera, sin compilación.
 - `ciudades.js`: ciudades y zonas horarias, de OpenTravelData y GeoNames (CC BY 4.0).
