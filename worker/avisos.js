@@ -1,5 +1,6 @@
 // Avisos de precio al móvil (Web Push). Cada mañana se mira el precio de cada aviso y, si se cumple alguna condición, se manda la notificación.
 // Las claves del servicio las crea el propio Worker la primera vez y viven solo en su base de datos.
+import { quien } from './cuenta.js';
 const enc = new TextEncoder();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const de64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
@@ -52,19 +53,26 @@ function avisoOk(a) {
 }
 const une = (a, b) => Object.entries({ ...Object.fromEntries(a), ...Object.fromEntries(b) }).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(-60); // b manda si coinciden los días
 
+// Lista nueva de avisos sin perder lo que ya se sabía de cada uno
+const pon = (nuevos, viejos) => { const antes = Object.fromEntries(viejos.map(a => [a.id, a])); return nuevos.slice(0, MAXA).map(avisoOk).filter(Boolean).map(a => { const x = antes[a.id]; return x ? { ...a, h: une(a.h, x.h), ul: x.limit === a.limit ? x.ul : null, dia: x.dia, q: x.q } : a; }); };
+// Al cambiar un aviso en un dispositivo, cambia en todos los móviles de la misma cuenta
+export async function reparte(env, cuenta, avisos) {
+  const { results } = await env.DB.prepare('SELECT id, avisos FROM moviles WHERE cuenta = ?').bind(cuenta).all();
+  if (results.length) await env.DB.batch(results.map(m => env.DB.prepare('UPDATE moviles SET avisos = ? WHERE id = ?').bind(JSON.stringify(pon(avisos, JSON.parse(m.avisos))), m.id)));
+}
+
 export const clave = async env => ({ clave: (await claves(env)).pub });
 export async function movil(req, env) {
   const cuerpo = await req.text(); let j = null;
   try { j = cuerpo.length < 6e4 ? JSON.parse(cuerpo) : null; } catch {}
   if (!j || !/^[0-9a-f]{32}$/.test(j.id || '')) return [{ error: 'Los datos del aviso no son válidos' }, 400];
   if (j.baja) { await env.DB.prepare('DELETE FROM moviles WHERE id = ?').bind(j.id).run(); return [{ ok: true }]; }
-  const sub = subOk(j.sub), ya = await env.DB.prepare('SELECT avisos, prueba FROM moviles WHERE id = ?').bind(j.id).first();
+  const sub = subOk(j.sub), ya = await env.DB.prepare('SELECT avisos, prueba, cuenta FROM moviles WHERE id = ?').bind(j.id).first();
   if (!sub || !Array.isArray(j.avisos)) return [{ error: 'Este móvil no se puede apuntar a los avisos' }, 400];
   if (!ya && (await env.DB.prepare('SELECT count(*) n FROM moviles').first()).n >= MAXM) return [{ error: 'No caben más móviles' }, 403];
-  const antes = Object.fromEntries((ya ? JSON.parse(ya.avisos) : []).map(a => [a.id, a]));
-  const avisos = j.avisos.slice(0, MAXA).map(avisoOk).filter(Boolean).map(a => { const x = antes[a.id]; return x ? { ...a, h: une(a.h, x.h), ul: x.limit === a.limit ? x.ul : null, dia: x.dia, q: x.q } : a; });
+  const avisos = pon(j.avisos, ya ? JSON.parse(ya.avisos) : []), cuenta = j.sesion ? await quien(env, j.sesion) || null : null;
   const prueba = j.prueba && Date.now() - (ya?.prueba || 0) > 2e4;
-  await env.DB.batch([env.DB.prepare('DELETE FROM moviles WHERE id <> ? AND json_extract(sub, \'$.endpoint\') = ?').bind(j.id, sub.endpoint), env.DB.prepare('INSERT OR REPLACE INTO moviles (id, sub, avisos, visto, prueba) VALUES (?, ?, ?, ?, ?)').bind(j.id, JSON.stringify(sub), JSON.stringify(avisos), Date.now(), prueba ? Date.now() : ya?.prueba || 0)]);
+  await env.DB.batch([env.DB.prepare('DELETE FROM moviles WHERE id <> ? AND json_extract(sub, \'$.endpoint\') = ?').bind(j.id, sub.endpoint), env.DB.prepare('INSERT OR REPLACE INTO moviles (id, sub, avisos, visto, prueba, cuenta) VALUES (?, ?, ?, ?, ?, ?)').bind(j.id, JSON.stringify(sub), JSON.stringify(avisos), Date.now(), prueba ? Date.now() : ya?.prueba || 0, cuenta)]);
   const llega = prueba ? await manda(env, sub, { t: 'Bubble Trip', b: 'Listo. Cuando cambie el precio de tus avisos, te lo diré aquí.', id: '' }).catch(() => false) : null;
   return [{ ok: true, llega, precios: Object.fromEntries(avisos.map(a => [a.id, a.h])) }];
 }
