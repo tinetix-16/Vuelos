@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.19 · 2026-12-25 05:00">
+<meta name="app-version" content="v0.20 · 2026-12-25 05:20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -546,18 +546,18 @@ for(const d of document.querySelectorAll('dialog'))d.onclick=e=>{if(e.target===d
 const VER=document.querySelector('meta[name=app-version]')?.content||'',num=v=>v.split(' ')[0];
 const ss={get:k=>{try{return sessionStorage.getItem('vuelos-'+k)}catch{return null}},set:(k,v)=>{try{sessionStorage.setItem('vuelos-'+k,v)}catch{}},del:k=>{try{sessionStorage.removeItem('vuelos-'+k)}catch{}}};
 const newer=(a,b)=>{const k=v=>{const m=/^v(\d+)\.(\d+)\D*(.*)/.exec(v);return m?[+m[1],+m[2],m[3]]:[0,0,'']},x=k(a),y=k(b);for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false};
-/* Pantalla de carga: las burbujas se juntan en dos, sale la B, se abren los huecos, entra el avión y aparece el brillo. p va de 0 a 1; t, en segundos */
+/* Pantalla de carga: las burbujas se juntan en una, sale el palo de la b, entra el avión, aparece el brillo al lado y suben las dos pequeñas. p va de 0 a 1; t, en segundos */
 const TAU=Math.PI*2,sat=x=>Math.max(0,Math.min(1,x)),sale=x=>1-(1-sat(x))**3,rebota=x=>{x=sat(x)-1;return 1+2.7*x**3+1.7*x*x},azar=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
-function dibujaB(g,p,t){const K='#1B1B1F',Y='#FFC928',ci=(x,y,r,f)=>{if(r>0){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=f;g.fill()}},gl=(x,y,r,f,w)=>{if(f<=0)return;g.beginPath();g.arc(x,y,r,-3,-3+1.05*f);g.strokeStyle='#fff';g.lineWidth=w;g.lineCap='round';g.stroke()};
-  g.clearRect(0,0,240,240);g.save();g.translate(20,20+Math.sin(t*1.8)*2.500*sat((p-.88)/.1));
-  for(let i=0;i<7;i++){const q=(t*(.16+azar(i)*.1)+azar(i+20))%1;g.globalAlpha=.3*Math.sin(q*Math.PI);ci((i%2?-6+azar(i+9)*26:176+azar(i+9)*30)+Math.sin(t*2+i)*3,205-q*200,3+azar(i+4)*5,K)}g.globalAlpha=1;
-  const C=[[102,64,38],[107,131,45]],N=20,m=[0,0],c=sat(p/.5);
-  for(let i=0;i<N;i++){const k=i%2,[x,y]=C[k],q=sat((c-i/N*.7)/.3);if(q>=1){m[k]++;continue}if(q<=0)continue;const an=i*2.4+q*1.4,d=105*(1-q*q);ci(x+Math.cos(an)*d,y+Math.sin(an)*d,(5+azar(i)*7)*sale(q*4),K)}
-  C.forEach(([x,y,r],k)=>ci(x,y,r*Math.sqrt(m[k]/10)*(1+(c<1&&m[k]?.045*Math.sin(t*9+k*2):0)),K));
-  if(p>.5){g.save();const w=60*sale((p-.5)/.12);g.beginPath();g.rect(102-w,0,140,200);g.clip();g.fillStyle=K;g.fill(new Path2D('M55 26H106A38 38 0 0 1 133 91A45 45 0 0 1 112 176H55A11 11 0 0 1 44 165V37A11 11 0 0 1 55 26Z'));g.restore()}
-  ci(103,63,19.5*rebota((p-.6)/.1)*(p>.6),Y);ci(111,131,31*rebota((p-.65)/.1)*(p>.65),Y);
-  if(p>.72){const f=sale((p-.72)/.14);g.save();g.beginPath();g.arc(111,131,31,0,TAU);g.clip();g.translate(114-62*(1-f),134+62*(1-f));g.rotate(Math.PI/4);g.scale(.41,.41);g.fillStyle=K;g.fill(new Path2D(PLANE));g.restore()}
-  gl(111,131,23.5,sale((p-.84)/.08),5);gl(103,63,12.5,sale((p-.87)/.08),3.6);g.restore()}
+function dibujaB(g,p,t){const K='#1B1B1F',ci=(x,y,r,f)=>{if(r>0){g.beginPath();g.arc(x,y,r,0,TAU);g.fillStyle=f;g.fill()}},gl=(x,y,r,a,b,f,w)=>{if(f<=0)return;g.beginPath();g.arc(x,y,r,a,a+(b-a)*f);g.strokeStyle='#fff';g.lineWidth=w;g.lineCap='round';g.stroke()};
+  g.clearRect(0,0,240,240);g.save();g.translate(20,20+Math.sin(t*1.8)*2.500*sat((p-.9)/.08));
+  for(let i=0;i<7;i++){const q=(t*(.16+azar(i)*.1)+azar(i+20))%1;g.globalAlpha=.3*Math.sin(q*Math.PI);ci((i%2?-10+azar(i+9)*26:182+azar(i+9)*26)+Math.sin(t*2+i)*3,205-q*200,3+azar(i+4)*5,K)}g.globalAlpha=1;
+  const N=18,c=sat(p/.52);let m=0;
+  for(let i=0;i<N;i++){const q=sat((c-i/N*.7)/.3);if(q>=1){m++;continue}if(q<=0)continue;const an=i*2.4+q*1.4,d=112*(1-q*q);ci(104+Math.cos(an)*d,116+Math.sin(an)*d,(6+azar(i)*8)*sale(q*4),K)}
+  ci(104,116,59*Math.sqrt(m/N)*(1+(c<1&&m?.045*Math.sin(t*9):0)),K);
+  if(p>.52){const h=149*rebota((p-.52)/.14),w=sale((p-.52)/.08);g.fillStyle=K;g.beginPath();g.roundRect(104-64*w,175-h,31,h,Math.min(15.500,h/2));g.fill();g.fillRect(104-48*w,175-Math.min(55,h),48*w,Math.min(55,h))}
+  if(p>.66){const f=sale((p-.66)/.16);g.save();g.beginPath();g.arc(104,116,58,0,TAU);g.clip();g.translate(103-105*(1-f),118+105*(1-f));g.rotate(Math.PI/4);g.scale(.78,.78);g.fillStyle='#FFC928';g.fill(new Path2D(PLANE));g.restore()}
+  gl(104,116,47,-.489,.384,sale((p-.8)/.08),7.500);ci(138.400,148.100,3.800*rebota((p-.87)/.05)*(p>.87),'#fff');
+  const a=sale((p-.76)/.14),b=sale((p-.8)/.14);if(p>.76)ci(101,36+(1-a)*50,14*a,K);if(p>.8)ci(130,25+(1-b)*60,7*b,K);gl(101,36,8,-1.047,.349,sale((p-.9)/.06),3.200);g.restore()}
 function anima(el,lista){const cv=el.querySelector('canvas'),k=Math.min(3,devicePixelRatio||1);cv.width=cv.height=240*k;const g=cv.getContext('2d');g.scale(k,k);const t0=performance.now(),f=w=>{const t=(w-t0)/1000;dibujaB(g,lista||calm.matches?1:sat(t/8.5),calm.matches?0:Math.max(0,t));if(el.isConnected&&!calm.matches)requestAnimationFrame(f)};f(t0)}
 const PLANE='M0-46C5-46 7-38 7-30V-12L44 12V22L7 10 5 32 16 41V48L0 43-16 48V41L-5 32-7 10-44 22V12L-7-12V-30C-7-38-5-46 0-46Z';
 function updScreen(txt,lista){$('upd')?.remove();const el=document.createElement('div');el.id='upd';el.setAttribute('role','status');
