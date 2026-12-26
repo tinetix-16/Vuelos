@@ -88,7 +88,7 @@ export async function paso(env, K) {
     else if (i === MESES) { await env.DB.batch([env.DB.prepare('DELETE FROM origenes WHERE m < ? OR visto < ?').bind(h.slice(0, 7), Date.now() - 30 * DIA), env.DB.prepare("DELETE FROM uso WHERE (dia LIKE 'v|%' OR dia LIKE 'w|%') AND substr(dia, 3, 10) < ?").bind(h)]); r = (await env.DB.prepare('DELETE FROM vistos WHERE dep < ? OR t < CASE g WHEN 0 THEN ? ELSE ? END').bind(h, Date.now() - 5 * DIA, Date.now() - 12 * DIA).run()).meta?.changes; }
     else {
       // De noche se gasta como mucho dos tercios de lo que toca por día, y nunca las 40 últimas
-      const c = await K.cuantas(env), d = c?.renueva ? Math.max(1, (Date.parse(c.renueva) - Date.parse(h)) / DIA) : 30, tope = c ? Math.min(6, Math.floor((c.quedan - 40) / d * .7)) : 0;
+      const c = await K.cuantas(env), d = c?.renueva ? Math.max(1, (Date.parse(c.renueva) - Date.parse(h)) / DIA) : 30, tope = c ? Math.min(6, Math.floor((c.quedan - 40) / d * .7) - (K.menos || 0)) : 0;
       r = i - MESES > tope ? 'sin cupo' : (i - MESES) % 2 || e.media === undefined && i === PASOS - 1 ? await continente(env, e, K) : await destino(env, e, K);
     }
   } catch (x) { r = 'fallo: ' + String(x?.propio || x?.message || x).slice(0, 90); }

@@ -44,7 +44,7 @@ export async function cuenta(req, env, ruta, reparte) {
   const c = await quien(env, j.sesion); if (!c) return [{ error: 'La sesión ha caducado. Vuelve a entrar' }, 401];
   if (ruta === '/salir') {
     const l = [env.DB.prepare('DELETE FROM sesiones WHERE h = ?').bind(await huella(j.sesion)), env.DB.prepare('UPDATE moviles SET cuenta = NULL WHERE id = ? AND cuenta = ?').bind(String(j.movil || ''), c)];
-    if (j.borra) l.push(env.DB.prepare('DELETE FROM sesiones WHERE cuenta = ?').bind(c), env.DB.prepare('UPDATE moviles SET cuenta = NULL WHERE cuenta = ?').bind(c), env.DB.prepare('DELETE FROM cuentas WHERE id = ?').bind(c));
+    if (j.borra) l.push(env.DB.prepare('DELETE FROM sesiones WHERE cuenta = ?').bind(c), env.DB.prepare('UPDATE moviles SET cuenta = NULL WHERE cuenta = ?').bind(c), env.DB.prepare('DELETE FROM rutas WHERE cuenta = ?').bind(c), env.DB.prepare('DELETE FROM cuentas WHERE id = ?').bind(c));
     await env.DB.batch(l); return [{ ok: true }];
   }
   let choca = false;

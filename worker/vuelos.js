@@ -4,6 +4,7 @@ import * as avisos from './avisos.js';
 import { cuenta, cliente } from './cuenta.js';
 import * as clima from './clima.js';
 import * as noche from './noche.js';
+import * as rutas from './rutas.js';
 const API = 'https://api.travelpayouts.com/aviasales/v3/';
 const WEBS = ['https://tinetix-16.github.io'];
 const DIA = 864e5;
@@ -218,14 +219,14 @@ async function gasta(env) {
   }
   if ((await suma(hoy())).n > TOPE) throw { lleno: 1, propio: 'Hoy ya se han hecho las ' + TOPE + ' búsquedas permitidas. Mañana habrá más' };
 }
-async function google({ ida, vuelta, directo, oa, da, auto }, env) {
-  const k = [oa, da, ida, vuelta, directo ? 1 : 0].join('|'), ya = Date.now();
+async function google({ ida, vuelta, directo, una, oa, da, auto }, env) {
+  const k = [oa, da, ida, vuelta, directo ? 1 : una ? 2 : 0].join('|'), ya = Date.now();
   const g = await env.DB.prepare('SELECT t, r FROM busquedas WHERE k = ?').bind(k).first();
   if (g && ya - g.t < 12 * 36e5) return { ...JSON.parse(g.r), t: g.t };
   if (auto && !await cupo(env)) return { cupo: true };
   try { await gasta(env); } catch (e) { if (auto) return { cupo: true }; throw e; }
   const u = new URL('https://serpapi.com/search.json');
-  for (const [a, b] of Object.entries({ engine: 'google_flights', departure_id: oa, arrival_id: da, outbound_date: ida, return_date: vuelta, type: vuelta ? 1 : 2, stops: directo ? 1 : 0, sort_by: 2, show_hidden: true, currency: 'EUR', hl: 'es', gl: 'es', api_key: env.SERPAPI_KEY.trim() })) if (b !== '') u.searchParams.set(a, b);
+  for (const [a, b] of Object.entries({ engine: 'google_flights', departure_id: oa, arrival_id: da, outbound_date: ida, return_date: vuelta, type: vuelta ? 1 : 2, stops: directo ? 1 : una ? 2 : 0, sort_by: 2, show_hidden: true, currency: 'EUR', hl: 'es', gl: 'es', api_key: env.SERPAPI_KEY.trim() })) if (b !== '') u.searchParams.set(a, b);
   const r = await fetch(u), j = await r.json().catch(() => null), vacio = /any results/i.test(j?.error || '');
   if (!j || (j.error && !vacio) || (!r.ok && !vacio)) throw { propio: /run out|searches/i.test(j?.error || '') ? 'Se han acabado las búsquedas gratuitas de este mes en Google Flights' : r.status === 401 ? 'SerpApi no acepta la clave' : 'Google Flights no responde bien', detalle: String(j?.error || r.status).replace(/[0-9a-f]{32,}/gi, '***').slice(0, 160) };
   const vuelos = [...(j.best_flights || []), ...(j.other_flights || [])].filter(f => f.price).sort((a, b) => a.price - b.price).slice(0, 60).map(f => ({
@@ -311,18 +312,18 @@ async function guardado(env, k, auto, dias, fn) {
 // Lo mismo, y además apunta cada precio nuevo para montar viajes después
 const apuntado = (env, filas, k, auto, dias, fn) => guardado(env, k, auto, dias, async () => { const r = await fn(); try { await noche.apunta(env, filas(r)); } catch {} return r; });
 // Un precio por cada día de salida, para un viaje de n días (0: solo ida). Una consulta cubre medio año
-async function calendario({ oa, da, ida, n, directo, una, auto, solo }, env) {
+async function calendario({ oa, da, ida, n, directo, una, auto, solo, fresco }, env) {
   const lejos = mas(sigue(mes(ida)) + '-01', -1) > mas(hoy(), 190), a = lejos ? mas(hoy(), 135) : hoy(), b = lejos ? mas(hoy(), 329) : mas(hoy(), 190);
   const k = x => ['cal', oa, da, x, directo ? 1 : una ? 2 : 0, lejos ? 'B' : 'A'].join('|');
   // Si hay guardado un viaje de casi los mismos días, vale ese: el precio apenas cambia y se ahorra la búsqueda
-  if (n) {
+  if (n && !fresco) {
     const m = Math.max(1, Math.round(n * .12)), l = Array.from({ length: 2 * m + 1 }, (_, i) => n - m + i).filter(x => x > 0).sort((x, y) => Math.abs(x - n) - Math.abs(y - n));
     const { results } = await env.DB.prepare('SELECT k, t, r FROM busquedas WHERE t > ? AND k IN (' + l.map(() => '?').join() + ')').bind(Date.now() - 3 * DIA, ...l.map(k)).all();
     for (const x of l) { const g = results.find(y => y.k === k(x)); if (g && g.r.length > 20) return { ...JSON.parse(g.r), n: x, t: g.t }; }
   }
-  if (n && !directo && !una && !lejos && iata(oa) && iata(da)) { const s = await noche.sumado(env, oa, da, n); if (s) return s; }
+  if (n && !fresco && !directo && !una && !lejos && iata(oa) && iata(da)) { const s = await noche.sumado(env, oa, da, n); if (s) return s; }
   if (solo) return { cupo: true };
-  return apuntado(env, r => iata(oa) && iata(da) ? Object.entries(r.dias).map(([dep, p]) => ({ o: oa, d: da, dep, ret: n ? mas(dep, n) : '', n: directo ? 0 : 9, p, air: '', min: 0 })) : [], k(n), auto, 3, async () => {
+  return apuntado(env, r => iata(oa) && iata(da) ? Object.entries(r.dias).map(([dep, p]) => ({ o: oa, d: da, dep, ret: n ? mas(dep, n) : '', n: directo ? 0 : 9, p, air: '', min: 0 })) : [], k(n), auto, fresco ? .5 : 3, async () => {
     const j = await serp(env, { engine: 'google_flights_calendar', departure_id: oa, arrival_id: da, type: n ? 1 : 2, round_trip_days: n || '', date_range_start: a, date_range_end: b, stops: directo ? 1 : una ? 2 : '', currency: 'EUR' }, 'Google Flights');
     return { dias: Object.fromEntries((j.prices || []).filter(x => x.price > 0 && fecha(x.outbound_date)).map(x => [x.outbound_date, Math.round(x.price)])) };
   });
@@ -350,8 +351,8 @@ function leer(u) {
 
 const NOCHE = '*/2 1-3 * * *';
 export default {
-  // De 1 a 4 (hora UTC), la recogida nocturna; de 4 a 5, los precios normales; de 6 a 7, los avisos al móvil
-  async scheduled(ev, env) { if (ev.cron === NOCHE) return noche.paso(env, { mundo, calendario, cuantas }); const v = await leeVivas(env); await (new Date(ev.scheduledTime).getUTCHours() < 6 ? tocaVivas(v) ? vivas(env, v) : madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, antes, medio, limites, previo, varias, cabe, mas, mes, sigue, hoy, dias })); },
+  // De 1 a 4 (hora UTC), la recogida nocturna; de 4 a 5, los precios normales; a las 6, lo de las rutas vigiladas; de 6 a 7, los avisos al móvil
+  async scheduled(ev, env) { if (ev.cron === NOCHE) { const menos = await rutas.noche(env, { calendario, google, skyscanner, cuantas }); return menos === true ? undefined : noche.paso(env, { mundo, calendario, cuantas, menos }); } const t0 = new Date(ev.scheduledTime); if (t0.getUTCHours() === 6 && t0.getUTCMinutes() < 10) return rutas.avisa(env); const v = await leeVivas(env); await (new Date(ev.scheduledTime).getUTCHours() < 6 ? tocaVivas(v) ? vivas(env, v) : madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, antes, medio, limites, previo, varias, cabe, mas, mes, sigue, hoy, dias })); },
   async fetch(req, env0) {
     const u = new URL(req.url), mk = u.searchParams.get('mk') || '', env = { ...env0, ip: req.headers.get('CF-Connecting-IP') || '', mk: /^[a-z]{2}$/.test(mk) ? mk : 'es' }, // mk: país del origen; Aviasales guarda los precios por país
       origen = req.headers.get('Origin'), cab = { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin', 'Cache-Control': 'no-store' };
@@ -360,6 +361,7 @@ export default {
     if (origen && !WEBS.includes(origen)) return out({ error: 'Web no permitida' }, 403);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cab });
     if (req.method === 'POST' && u.pathname === '/movil' && origen) return avisos.movil(req, env).then(r => out(...r), () => out({ error: 'No se han podido guardar los avisos' }, 500));
+    if (req.method === 'POST' && u.pathname === '/rutas' && origen) return rutas.rutas(req, env).then(r => out(...r), () => out({ error: 'No se han podido leer las rutas' }, 500));
     if (req.method === 'POST' && ['/entrar', '/cuenta', '/salir'].includes(u.pathname) && origen) return cuenta(req, env, u.pathname, avisos.reparte).then(r => out(...r), e => out({ error: e?.propio || 'No se ha podido guardar la cuenta' }, 500));
     if (req.method !== 'GET') return out({ error: 'Solo lectura' }, 405);
     if (req.method === 'GET' && u.pathname === '/clave') return out({ ...await avisos.clave(env), google: await cliente(env) });

@@ -29,7 +29,7 @@ export async function cifra(sub, texto) {
   return junta(sal, new Uint8Array([0, 0, 16, 0, mia.length]), mia, c);
 }
 // Devuelve true si ha llegado al servicio de notificaciones, null si ese móvil ya no existe y false si hay que probar otro día
-async function manda(env, sub, msg) {
+export async function manda(env, sub, msg) {
   const { priv, pub } = await claves(env), parte = x => b64(enc.encode(JSON.stringify(x)));
   const cab = parte({ typ: 'JWT', alg: 'ES256' }) + '.' + parte({ aud: new URL(sub.endpoint).origin, exp: Math.floor(Date.now() / 1000) + 36e3, sub: 'https://tinetix-16.github.io/Vuelos/' });
   const firma = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await crypto.subtle.importKey('jwk', priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), enc.encode(cab));
