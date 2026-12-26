@@ -3,6 +3,7 @@
 import * as avisos from './avisos.js';
 import { cuenta, cliente } from './cuenta.js';
 import * as clima from './clima.js';
+import * as noche from './noche.js';
 const API = 'https://api.travelpayouts.com/aviasales/v3/';
 const WEBS = ['https://tinetix-16.github.io'];
 const DIA = 864e5;
@@ -289,6 +290,8 @@ async function guardado(env, k, auto, dias, fn) {
   await env.DB.prepare('INSERT OR REPLACE INTO busquedas (k, t, r) VALUES (?, ?, ?)').bind(k, ya, JSON.stringify(out)).run();
   return { ...out, t: ya };
 }
+// Lo mismo, y además apunta cada precio nuevo para montar viajes después
+const apuntado = (env, filas, k, auto, dias, fn) => guardado(env, k, auto, dias, async () => { const r = await fn(); try { await noche.apunta(env, filas(r)); } catch {} return r; });
 // Un precio por cada día de salida, para un viaje de n días (0: solo ida). Una consulta cubre medio año
 async function calendario({ oa, da, ida, n, directo, una, auto, solo }, env) {
   const lejos = mas(sigue(mes(ida)) + '-01', -1) > mas(hoy(), 190), a = lejos ? mas(hoy(), 135) : hoy(), b = lejos ? mas(hoy(), 329) : mas(hoy(), 190);
@@ -299,18 +302,19 @@ async function calendario({ oa, da, ida, n, directo, una, auto, solo }, env) {
     const { results } = await env.DB.prepare('SELECT k, t, r FROM busquedas WHERE t > ? AND k IN (' + l.map(() => '?').join() + ')').bind(Date.now() - 3 * DIA, ...l.map(k)).all();
     for (const x of l) { const g = results.find(y => y.k === k(x)); if (g && g.r.length > 20) return { ...JSON.parse(g.r), n: x, t: g.t }; }
   }
+  if (n && !directo && !una && !lejos && iata(oa) && iata(da)) { const s = await noche.sumado(env, oa, da, n); if (s) return s; }
   if (solo) return { cupo: true };
-  return guardado(env, k(n), auto, 3, async () => {
+  return apuntado(env, r => iata(oa) && iata(da) ? Object.entries(r.dias).map(([dep, p]) => ({ o: oa, d: da, dep, ret: n ? mas(dep, n) : '', n: directo ? 0 : 9, p, air: '', min: 0 })) : [], k(n), auto, 3, async () => {
     const j = await serp(env, { engine: 'google_flights_calendar', departure_id: oa, arrival_id: da, type: n ? 1 : 2, round_trip_days: n || '', date_range_start: a, date_range_end: b, stops: directo ? 1 : una ? 2 : '', currency: 'EUR' }, 'Google Flights');
     return { dias: Object.fromEntries((j.prices || []).filter(x => x.price > 0 && fecha(x.outbound_date)).map(x => [x.outbound_date, Math.round(x.price)])) };
   });
 }
 // Destinos de todo el mundo para unas fechas, o para un mes de los seis próximos con viajes de fin de semana (1), una semana (2) o dos (3)
 const ZONAS = { eu: '/m/02j9z', as: '/m/0j0k', af: '/m/0dg3n1', na: '/m/059g4', sa: '/m/06n3y', oc: '/m/05nrg' };
-async function mundo({ oa, ida, vuelta, entero, dur, directo, una, zona, auto }, env) {
+async function mundo({ oa, ida, vuelta, entero, dur, directo, una, zona, cias = '', auto }, env) {
   const cuando = entero ? { month: Number(ida.slice(5, 7)), travel_duration: dur } : { outbound_date: ida, return_date: vuelta };
-  return guardado(env, ['mundo', oa, ida, entero ? 'm' + dur : vuelta, directo ? 1 : una ? 2 : 0, ...(zona ? [zona] : [])].join('|'), auto, 2, async () => {
-    const j = await serp(env, { engine: 'google_travel_explore', departure_id: oa, type: vuelta || entero ? 1 : 2, ...cuando, stops: directo ? 1 : una ? 2 : '', arrival_area_id: ZONAS[zona] || '', travel_mode: 1, currency: 'EUR' }, 'Google Flights');
+  return apuntado(env, r => r.vuelos.map(v => ({ o: oa.split(',')[0], d: v.a, dep: v.dep, ret: v.ret, n: Math.min(2, v.esc), p: v.p, air: v.air, min: v.min })), ['mundo', oa, ida, entero ? 'm' + dur : vuelta, directo ? 1 : una ? 2 : 0, ...(zona ? [zona] : []), ...(cias ? [cias] : [])].join('|'), auto, 2, async () => {
+    const j = await serp(env, { engine: 'google_travel_explore', departure_id: oa, type: vuelta || entero ? 1 : 2, ...cuando, stops: directo ? 1 : una ? 2 : '', arrival_area_id: ZONAS[zona] || '', include_airlines: cias, travel_mode: 1, currency: 'EUR' }, 'Google Flights');
     return { vuelos: (j.destinations || []).filter(x => x.flight_price > 0 && iata(x.destination_airport?.code) && fecha(x.start_date)).map(x => ({ a: x.destination_airport.code, p: Math.round(x.flight_price), air: /^[A-Z0-9]{2}$/.test(x.airline_code || '') ? x.airline_code : '', dep: x.start_date, ret: fecha(x.end_date) && (vuelta || entero) ? x.end_date : '', esc: Number(x.number_of_stops) || 0, min: Number(x.flight_duration) || 0 })) };
   });
 }
@@ -326,9 +330,10 @@ function leer(u) {
   return q;
 }
 
+const NOCHE = '*/3 1-2 * * *';
 export default {
-  // De 4 a 5 (hora UTC), los precios normales; de 6 a 7, los avisos al móvil
-  async scheduled(ev, env) { if (ev.cron === '*/2 * * * *') return clima.llena(env); const v = await leeVivas(env); await (new Date(ev.scheduledTime).getUTCHours() < 6 ? tocaVivas(v) ? vivas(env, v) : madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, antes, medio, limites, previo, varias, cabe, mas, mes, sigue, hoy, dias })); },
+  // De 1 a 3 (hora UTC), la recogida nocturna; de 4 a 5, los precios normales; de 6 a 7, los avisos al móvil
+  async scheduled(ev, env) { if (ev.cron === NOCHE) return noche.paso(env, { mundo, calendario, cuantas }); const v = await leeVivas(env); await (new Date(ev.scheduledTime).getUTCHours() < 6 ? tocaVivas(v) ? vivas(env, v) : madrugada(env) : avisos.ronda(env, { ruta, explorar, escapadas, estancia, pasos, antes, medio, limites, previo, varias, cabe, mas, mes, sigue, hoy, dias })); },
   async fetch(req, env) {
     const u = new URL(req.url), origen = req.headers.get('Origin'), cab = { 'Content-Type': 'application/json; charset=utf-8', 'Vary': 'Origin', 'Cache-Control': 'no-store' };
     if (WEBS.includes(origen)) cab['Access-Control-Allow-Origin'] = origen;
@@ -339,7 +344,7 @@ export default {
     if (req.method === 'POST' && ['/entrar', '/cuenta', '/salir'].includes(u.pathname) && origen) return cuenta(req, env, u.pathname, avisos.reparte).then(r => out(...r), e => out({ error: e?.propio || 'No se ha podido guardar la cuenta' }, 500));
     if (req.method !== 'GET') return out({ error: 'Solo lectura' }, 405);
     if (req.method === 'GET' && u.pathname === '/clave') return out({ ...await avisos.clave(env), google: await cliente(env) });
-    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas', '/ciudades', '/clima', '/calendario', '/mundo', '/cupo'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
+    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas', '/ciudades', '/clima', '/calendario', '/mundo', '/cupo', '/viajes'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
     if (!env.TRAVELPAYOUTS_TOKEN) return out({ error: 'Falta guardar la clave TRAVELPAYOUTS_TOKEN en Cloudflare' }, 500);
     try {
       if (u.pathname === '/') { // comprobación: abre esta dirección en el navegador
@@ -355,6 +360,7 @@ export default {
         const e = { o: g('o'), d: g('d'), sal: num('sal', 6), hs: num('hs', 23), vue: num('vue', 6), hv: num('hv', 23), pag: num('pag', 4) || 1, directo: g('directo') === '1', h: leerH(g('h')) };
         return iata(e.o) && (!e.d || iata(e.d)) && [e.sal, e.hs, e.vue, e.hv].every(x => x !== null) ? out(await (g('cerca') === '1' && !e.d ? vecinoFin : escapadas)(e, env)) : out({ error: 'Los días de la escapada no son válidos' }, 400);
       }
+      if (u.pathname === '/viajes') { const v = { o: g('o'), desde: g('desde'), hasta: g('hasta'), min: num('min', 40), max: num('max', 40) }; return iata(v.o) && fecha(v.desde) && fecha(v.hasta) && v.min !== null && v.max >= v.min ? out(await guardado(env, ['viajes', v.o, v.desde, v.hasta, v.min, v.max].join('|'), false, .125, () => noche.viajes(env, v))) : out({ error: 'Las fechas no son válidas' }, 400); }
       const q = leer(u);
       if (q.error) return out(q, 400);
       if (u.pathname === '/explorar') return out(await (q.entero && q.vuelta && q.max ? u.searchParams.get('cerca') === '1' ? vecino : q.pag > 4 ? antes : q.pag > 2 ? pasos : estancia : explorar)(q, env));

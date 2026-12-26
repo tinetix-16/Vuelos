@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.39 · 2026-12-26 02:30">
+<meta name="app-version" content="v0.40 · 2026-12-26 03:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -348,7 +348,7 @@ const PRE=[...Array(9)].map((_,i)=>20+i*5).concat([...Array(12)].map((_,i)=>70+i
 const maxText=()=>{if(!$('maxt'))return;const n=raw.length?lista0(entran()).filter(b=>!S.max||b.f.p<=S.max).length:0;$('maxt').textContent=S.max?eur(S.max):'Sin límite';$('maxn').textContent=!S.max?'Muévelo y se quedan solo los destinos que entran.':!raw.length?'Por persona'+(S.ret||S.fin?', ida y vuelta.':'.'):`${n===1?'Entra 1 destino':n?'Entran '+n+' destinos':'No entra ninguno'}, por persona${S.ret||S.fin?' ida y vuelta':''}.`;$('maxs').style.cssText=`--a:0%;--b:${preI()/(PRE.length-1)*100}%`};
 let turnNo=0,raw=[],stale='';
 const oculto=d=>{const v=S.vis['c:'+d];return v==='s'?'':v||S.vis[A[d]?.cc]||''}; // «Mis sitios»: e, ya he estado; n, no me interesa. Clave: país (IT) o ciudad suelta (c:ROM). Una ciudad con s se salva aunque su país esté marcado
-const entran=()=>raw.filter(b=>vale(b.f.stops.length)&&valeC(b)&&valeW(b.w)&&(!b.t||cabeT(b.t,misH()))&&(b.x||!S.exact||libre())&&!oculto(b.d)&&!S.off.includes(zoneOf(b.d))&&(!S.off.length||zoneOf(b.d)!=='x')).map(b=>{const e=fee(b.air,b.f.min)+(b.ret?fee(b.airV,b.minV):0);return e?{...b,f:{...b.f,p:b.f.p+e,e}}:b}).reduce((M,b)=>{const y=M.get(b.d);if(!y||(b.x?1:0)-(y.x?1:0)>0||!b.x===!y.x&&b.f.p<y.f.p)M.set(b.d,b);return M},new Map()),lista0=M=>[...M.values()].sort((a,b)=>a.f.p-b.f.p),pickList=()=>{list=lista0(entran()).filter(b=>!S.max||b.f.p<=S.max);pg=0;sel=''};
+const entran=()=>raw.filter(b=>!(b.nk&&(S.esc||S.tesc))&&vale(b.f.stops.length)&&valeC(b)&&valeW(b.w)&&(!b.t||cabeT(b.t,misH()))&&(b.x||!S.exact||libre())&&!oculto(b.d)&&!S.off.includes(zoneOf(b.d))&&(!S.off.length||zoneOf(b.d)!=='x')).map(b=>{const e=fee(b.air,b.f.min)+(b.ret?fee(b.airV,b.minV):0);return e?{...b,f:{...b.f,p:b.f.p+e,e}}:b}).reduce((M,b)=>{const y=M.get(b.d);if(!y||(b.x?1:0)-(y.x?1:0)>0||!b.x===!y.x&&b.f.p<y.f.p)M.set(b.d,b);return M},new Map()),lista0=M=>[...M.values()].sort((a,b)=>a.f.p-b.f.p),pickList=()=>{list=lista0(entran()).filter(b=>!S.max||b.f.p<=S.max);pg=0;sel=''};
 /* Continentes: todos encendidos de entrada; al apagar uno, sus destinos se van y los rangos de precio se recalculan */
 /* Son burbujas quietas: al tocar una explota y queda su hueco; al tocarla otra vez se infla */
 const CZ=[],LC=document.createElement('canvas');let rafC=0,tc=0;
@@ -386,15 +386,22 @@ function cinta(){rafC=0;const w=$('cont').clientWidth;if(!w)return;const dos=ANC
 let hecha=['',0];const pide=()=>JSON.stringify([S.o,cO(),S.dep,S.ret,S.flex,S.direct,S.month,S.dias,S.fin&&escapa(S),misH()]);
 /* Más destinos: Google Flights da los más buscados del mundo, o de cada continente si hay pocos encendidos. Los viajes de más de dos semanas y los meses lejanos se piden con fechas fijas. Llega después y se suma a lo de Aviasales */
 const zonasG=()=>{const Z=[...new Set(Object.keys(CONT).filter(k=>!S.off.includes(k)).map(k=>k==='om'?'as':k))];return Z.length>3?['']:Z};
-async function masDestinos(n){if(S.fin||misH()||(S.month&&!S.ret))return;const [mn,mx]=S.month?rango(S.dias):[0,0],q={o:S.o,oa:aer(S.o,[]),ida:S.dep,vuelta:S.ret,directo:S.direct?1:['1','01'].includes(S.esc)?2:0,auto:1};
-  if(S.month){if(mn>=14||gap(today,S.month+'-01')>165){const a=S.month+'-06',b=add(today,5);q.ida=a>b?a:b;if(q.ida.slice(0,7)!==S.month)return;q.vuelta=add(q.ida,mn>=21?24:mn>=14?21:mn>=7?10:mx<=6?4:7)}else{q.ida=S.month+'-01';q.vuelta='';q.mes=1;q.dur=mx<=4?1:mn>=11?3:2}}
-  const pide=async Z=>(await Promise.all(Z.map(zona=>ask('/mundo',{...q,...(zona&&{zona})},60000).catch(()=>null)))).flatMap(j=>j?.vuelos||[]),Z=zonasG();let L=await pide(Z);if(n!==turnNo)return;
+async function masDestinos(n){if(S.fin||misH())return;const [mn,mx]=S.month?rango(S.dias):[0,0],q={o:S.o,oa:aer(S.o,[]),ida:S.dep,vuelta:S.ret,directo:S.direct?1:['1','01'].includes(S.esc)?2:0,auto:1};
+  if(S.month&&S.ret){if(mn>=14||gap(today,S.month+'-01')>165){const a=S.month+'-06',b=add(today,5);q.ida=a>b?a:b;if(q.ida.slice(0,7)!==S.month)return;q.vuelta=add(q.ida,mn>=21?24:mn>=14?21:mn>=7?10:mx<=6?4:7)}else{q.ida=S.month+'-01';q.vuelta='';q.mes=1;q.dur=mx<=4?1:mn>=11?3:2}}
+  const ya=new Set(raw.filter(b=>b.g).map(b=>[b.d,b.dep,b.ret,b.f.stops.length,b.f.p,b.nk].join())),pon=L=>{let hay=false;for(const v of L){const d=METRO[v.a]||v.a,l=v.ret?gap(v.dep,v.ret):0;if(!A[d]||d===S.o||cO().includes(d)||v.dep<today||!v.ret!==!S.ret||(S.month&&(v.dep.slice(0,7)!==S.month||(S.ret&&(l<mn||l>mx)))))continue;
+      const k=[d,v.dep,v.ret,v.esc,v.p,v.nk].join();if(ya.has(k))continue;ya.add(k);raw.push({d,o:S.o,a:v.a,g:1,nk:v.nk,w:v.esc?espera(S.o,d,v.min,v.esc):0,dep:v.dep,ret:v.ret,x:1,v:v.v||today,f:{p:v.p,min:v.min,stops:Array(v.esc)},air:v.air,airV:v.air,minV:v.min});hay=true}return hay};
+  const enseña=async()=>{await conClima();if(n!==turnNo)return;const p=pg,s=sel;pickList();pg=p;if(list.some(b=>b.d===s))sel=s;if(!$('v-explorar').hidden)results()};
+  // Primero, lo recogido por la noche: viajes ya montados que no gastan búsquedas
+  const L0=S.ret?gap(S.dep,S.ret):0,fl=+S.flex||0,qv=S.month?{desde:S.month+'-01',hasta:add(add(S.month+'-28',4).slice(0,7)+'-01',-1),min:S.ret?mn:0,max:S.ret?mx:0}:{desde:add(S.dep,-fl),hasta:add(S.dep,fl),min:S.ret?Math.max(1,L0-2*fl):0,max:S.ret?Math.min(40,Math.max(1,L0+2*fl)):0},Z=zonasG();
+  if(!guardado0.has(n)){guardado0.clear();guardado0.add(n);const j=await ask('/viajes',{o:S.o,...qv},30000).catch(()=>null);if(n!==turnNo)return;const V0=(j?.vuelos||[]).filter(f=>S.month||!S.ret||Math.abs(gap(S.ret,f.ret))<=fl);
+    const av=asList(S.o,V0.filter(f=>!f.g&&A[f.d]&&f.d!==S.o&&!cO().includes(f.d)).map(f=>({...f,airV:f.airv,minV:f.minv,escV:f.escv,dep:f.hd,ret:f.hr,x:1})));raw.push(...av);
+    if(pon(V0.filter(f=>f.g).map(f=>({...f,a:f.d,esc:f.n===9?0:f.n,nk:f.n===9?1:0})))||av.length)await enseña();if(n!==turnNo)return}
+  if(!S.ret&&S.month)return;const hace=add(today,-3);
+  if(new Set(raw.filter(b=>b.g&&!b.nk&&b.v>=hace&&vale(b.f.stops.length)&&!S.off.includes(zoneOf(b.d))).map(b=>b.d)).size>=(Z[0]?10*Z.length:30))return;
+  const pide=async Z=>(await Promise.all(Z.map(zona=>ask('/mundo',{...q,...(zona&&{zona})},60000).catch(()=>null)))).flatMap(j=>j?.vuelos||[]);let L=await pide(Z);if(n!==turnNo)return;
   if(!Z[0]&&L.length&&L.length<12){L=[...L,...await pide(['eu','as','na'])];if(n!==turnNo)return}
-  let hay=false;for(const v of L){const d=METRO[v.a]||v.a,l=v.ret?gap(v.dep,v.ret):0;if(!A[d]||d===S.o||cO().includes(d)||v.dep<today||!v.ret!==!S.ret||(S.month&&(v.dep.slice(0,7)!==S.month||l<mn||l>mx)))continue;
-    if(raw.some(b=>b.g&&b.d===d&&b.dep===v.dep&&b.ret===v.ret&&b.f.stops.length===v.esc&&b.f.p<=v.p))continue;
-    raw.push({d,o:S.o,a:v.a,g:1,w:v.esc?espera(S.o,d,v.min,v.esc):0,dep:v.dep,ret:v.ret,x:1,v:today,f:{p:v.p,min:v.min,stops:Array(v.esc)},air:v.air,airV:v.air,minV:v.min});hay=true}
-  if(!hay)return;await conClima();if(n!==turnNo)return;const p=pg,s=sel;pickList();pg=p;if(list.some(b=>b.d===s))sel=s;if(!$('v-explorar').hidden)results()}
-let tMas=0;const masLuego=()=>{clearTimeout(tMas);const n=turnNo;tMas=setTimeout(()=>{if(n===turnNo&&!stale)masDestinos(n)},1500)}; // al tocar varios continentes o filtros seguidos, solo se busca al acabar
+  if(pon(L))await enseña()}
+const guardado0=new Set();let tMas=0;const masLuego=()=>{clearTimeout(tMas);const n=turnNo;tMas=setTimeout(()=>{if(n===turnNo&&!stale)masDestinos(n)},1500)}; // al tocar varios continentes o filtros seguidos, solo se busca al acabar
 function vuelve(){ultimo=null;if(raw.length&&!stale&&hecha[0]===pide()&&Date.now()-hecha[1]<6e5){if(sucio)cambia();else{form();results()}sucio=false}else explore()}
 async function explore(){
   form();ultimo=null;const pr=pide(),n=++turnNo,q={o:S.o,cer:cO(),dep:S.dep,ret:S.ret,flex:S.flex,direct:S.direct,...(S.month&&{month:S.month,dias:S.dias}),...(S.fin&&escapa(S)),...(misH()&&{hor:S.hor})},key=JSON.stringify(q);stale='';$('pick').hidden=true;
@@ -413,7 +420,7 @@ const horTxt=([a,b],i)=>{const [m,M]=LIM(i),f=v=>v%24===1?'la 1':'las '+(v===24?
 /* Filtro de escalas: cuenta el trayecto que más tiene, ida o vuelta */
 const vale=n=>!S.esc||S.esc.includes(Math.min(n,2)),valeW=w=>!S.tesc||S.esc==='0'||w===0&&S.esc.includes('0')||(w==null?false:S.tesc==='c'?w<=LARGA:w>LARGA),valeF=f=>vale(Math.max(...f.legs.map(l=>l.esc)))&&valeW(peor(f.legs))&&cabeF(f);
 const esc=(n,w)=>n?n+(n===1?' escala':' escalas')+(w==null?'':(w>LARGA?' larga':' corta')+(n>1?'s':'')):'Directo';
-const info=b=>esc(b.f.stops.length,b.w)+(b.f.min?', '+dur(b.f.min):'');
+const info=b=>b.nk?'Escalas sin confirmar':esc(b.f.stops.length,b.w)+(b.f.min?', '+dur(b.f.min):'');
 let tTP=0;
 function pickBar(){const b=list.find(x=>x.d===sel);
   $('pick').hidden=!b&&!ultimo;if(ultimo){$('pick').innerHTML=barra();return}
