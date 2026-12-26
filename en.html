@@ -7,7 +7,7 @@
 <link rel="alternate" hreflang="es" href="./"><link rel="alternate" hreflang="en" href="en.html">
 <script>/* Cada persona ve la app en su idioma: el que haya elegido o el del móvil */
 {let l='';try{l=localStorage.getItem('vuelos-idioma')}catch{}const p=/\/en\.html$/.test(location.pathname)?'en':'es';l||=/^(es|ca|gl|eu)/i.test(navigator.language||'es')?'es':'en';if(l!==p&&!/[?&]comprobar=/.test(location.search))location.replace((l==='en'?'en.html':'./')+location.search+location.hash)}</script>
-<meta name="app-version" content="v0.45 · 2026-12-26 11:45">
+<meta name="app-version" content="v0.46 · 2026-12-26 12:35">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -401,14 +401,13 @@ function cinta(){rafC=0;const w=$('cont').clientWidth;if(!w)return;const dos=ANC
 /* Al volver a Explorar con la misma búsqueda y precios de hace menos de 10 minutos, se deja todo como estaba */
 let hecha=['',0];const pide=()=>JSON.stringify([S.o,cO(),S.dep,S.ret,S.flex,S.direct,S.month,S.dias,S.fin&&escapa(S),misH()]);
 /* Más destinos: Google Flights da los más buscados del mundo, o de cada continente si hay pocos encendidos. Los viajes de más de dos semanas y los meses lejanos se piden con fechas fijas. Llega después y se suma a lo de Aviasales */
-const zonasG=()=>{const Z=[...new Set(Object.keys(CONT).filter(k=>!S.off.includes(k)).map(k=>k==='om'?'as':k))];return Z.length>3?['']:Z};
 async function masDestinos(n){if(S.fin||misH())return;const [mn,mx]=S.month?rango(S.dias):[0,0],q={o:S.o,oa:aer(S.o,[]),ida:S.dep,vuelta:S.ret,directo:S.direct?1:['1','01'].includes(S.esc)?2:0,auto:1};
   if(S.month&&S.ret){if(mn>=14||gap(today,S.month+'-01')>165){const a=S.month+'-06',b=add(today,5);q.ida=a>b?a:b;if(q.ida.slice(0,7)!==S.month)return;q.vuelta=add(q.ida,mn>=21?24:mn>=14?21:mn>=7?10:mx<=6?4:7)}else{q.ida=S.month+'-01';q.vuelta='';q.mes=1;q.dur=mx<=4?1:mn>=11?3:2}}
   const ya=new Set(raw.filter(b=>b.g).map(b=>[b.d,b.dep,b.ret,b.f.stops.length,b.f.p,b.nk].join())),pon=(L,x=1)=>{let hay=false;for(const v of L){const d=METRO[v.a]||v.a,l=v.ret?gap(v.dep,v.ret):0;if(!A[d]||d===S.o||cO().includes(d)||v.dep<today||!v.ret!==!S.ret||(x&&S.month&&(v.dep.slice(0,7)!==S.month||(S.ret&&(l<mn||l>mx)))))continue;
       const k=[d,v.dep,v.ret,v.esc,v.p,v.nk].join();if(ya.has(k))continue;ya.add(k);raw.push({d,o:S.o,a:v.a,g:1,nk:v.nk,w:v.esc?espera(S.o,d,v.min,v.esc):0,dep:v.dep,ret:v.ret,x,v:v.v||today,f:{p:v.p,min:v.min,stops:Array(v.esc)},air:v.air,airV:v.air,minV:v.min});hay=true}return hay};
   const enseña=async()=>{await conClima();if(n!==turnNo)return;const p=pg,s=sel;pickList();pg=p;if(list.some(b=>b.d===s))sel=s;if(!$('v-explorar').hidden)results()};
   // Primero, lo recogido por la noche: viajes ya montados que no gastan búsquedas
-  const L0=S.ret?gap(S.dep,S.ret):0,fl=+S.flex||0,qv=S.month?{desde:S.month+'-01',hasta:add(add(S.month+'-28',4).slice(0,7)+'-01',-1),min:S.ret?mn:0,max:S.ret?mx:0}:{desde:add(S.dep,-fl),hasta:add(S.dep,fl),min:S.ret?Math.max(1,L0-2*fl):0,max:S.ret?Math.min(40,Math.max(1,L0+2*fl)):0},Z=zonasG();
+  const L0=S.ret?gap(S.dep,S.ret):0,fl=+S.flex||0,qv=S.month?{desde:S.month+'-01',hasta:add(add(S.month+'-28',4).slice(0,7)+'-01',-1),min:S.ret?mn:0,max:S.ret?mx:0}:{desde:add(S.dep,-fl),hasta:add(S.dep,fl),min:S.ret?Math.max(1,L0-2*fl):0,max:S.ret?Math.min(40,Math.max(1,L0+2*fl)):0};
   // Y los destinos que no tienen nada en esas fechas salen con las más cercanas que haya, hasta un mes antes o después
   const lejos={desde:add(S.month?qv.desde:S.dep,S.month?-20:-30),hasta:add(S.month?qv.hasta:S.dep,S.month?20:30),min:S.ret?Math.max(1,Math.floor((S.month?mn:L0)*.6)):0,max:S.ret?Math.min(40,Math.ceil((S.month?mx:L0)*1.5)):0};
   if(!guardado0.has(n)){guardado0.clear();guardado0.add(n);
@@ -417,13 +416,15 @@ async function masDestinos(n){if(S.fin||misH())return;const [mn,mx]=S.month?rang
     const [j,j2]=await Promise.all([qv,lejos].map(x=>ask('/viajes',{o:S.o,...x},30000).catch(()=>null)));if(n!==turnNo)return;const V0=(j?.vuelos||[]).filter(f=>S.month||!S.ret||Math.abs(gap(S.ret,f.ret))<=fl),V1=j2?.vuelos||[];
     const lis=(V,x)=>asList(S.o,V.filter(f=>!f.g&&A[f.d]&&f.d!==S.o&&!cO().includes(f.d)).map(f=>({...f,airV:f.airv,minV:f.minv,escV:f.escv,dep:f.hd,ret:f.hr,x}))),deG=V=>V.filter(f=>f.g).map(f=>({...f,a:f.d,esc:f.n===9?0:f.n,nk:f.n===9?1:0})),av=[...lis(V0,1),...lis(V1,0)];raw.push(...av);
     const p0=pon(deG(V0)),p1=pon(deG(V1),0);if(p0||p1||av.length)await enseña();if(n!==turnNo)return}
-  if(!S.ret&&S.month)return;const hace=add(today,-3);
-  if(new Set(raw.filter(b=>b.g&&b.x&&!b.nk&&b.v>=hace&&vale(b.f.stops.length)&&!S.off.includes(zoneOf(b.d))).map(b=>b.d)).size>=(Z[0]?10*Z.length:30))return;
-  const pide=async Z=>(await Promise.all(Z.map(zona=>ask('/mundo',{...q,...(zona&&{zona})},60000).catch(()=>null)))).flatMap(j=>j?.vuelos||[]);let L=await pide(Z);if(n!==turnNo)return;
-  if(!Z[0]&&L.length&&L.length<12){L=[...L,...await pide(['eu','as','na'])];if(n!==turnNo)return}
-  if(pon(L))await enseña()}
-const guardado0=new Set();let tMas=0;const masLuego=()=>{clearTimeout(tMas);const n=turnNo;tMas=setTimeout(()=>{if(n===turnNo&&!stale)masDestinos(n)},1500)}; // al tocar varios continentes o filtros seguidos, solo se busca al acabar
-function vuelve(){ultimo=null;if(raw.length&&!stale&&hecha[0]===pide()&&Date.now()-hecha[1]<6e5){if(sucio)cambia();else{form();results()}sucio=false}else explore()}
+  // Después, Google Flights región a región mientras se miran las burbujas. Para si se sale o se cambia la búsqueda, y se salta las regiones de las que ya hay precios recientes
+  if(!S.ret&&S.month)return;const yo=++tanda,hace=add(today,-3),mira=()=>n===turnNo&&yo===tanda&&!$('v-explorar').hidden&&!document.hidden,on=['as','eu','na','sa','af','oc'].filter(k=>!S.off.includes(k)||(k==='as'&&!S.off.includes('om'))),
+    hay=k=>new Set(raw.filter(b=>{const z=zoneOf(b.d);return b.g&&b.x&&!b.nk&&b.v>=hace&&vale(b.f.stops.length)&&(z===k||(k==='as'&&z==='om'))}).map(b=>b.d)).size>=(k==='oc'||k==='af'?6:12);
+  let R=on.filter(k=>!hay(k));if(!R.length)return;const c=await ask('/cupo',{}).catch(()=>null);if(!mira())return;
+  if(c?.quedan!=null&&c.quedan<100)R=on.length>3?['',R[0]]:R.slice(0,2); // con poco cupo, solo lo principal
+  let ya0=false;for(const zona of R){const p={...q,...(zona&&{zona})},k='/mundo?'+new URLSearchParams(p);if(ya0&&!MEM[k]){await new Promise(r=>setTimeout(r,4500));if(!mira())return}ya0=true;
+    const j=await ask('/mundo',p,60000).catch(()=>null);if(j?.cupo){delete MEM[k];return}if(n!==turnNo)return;if(j&&pon(j.vuelos||[]))await enseña();if(!mira())return}}
+let tanda=0;const guardado0=new Set();let tMas=0;const masLuego=()=>{clearTimeout(tMas);const n=turnNo;tMas=setTimeout(()=>{if(n===turnNo&&!stale)masDestinos(n)},1500)}; // al tocar varios continentes o filtros seguidos, solo se busca al acabar
+function vuelve(){ultimo=null;if(raw.length&&!stale&&hecha[0]===pide()&&Date.now()-hecha[1]<6e5){if(sucio)cambia();else{form();results()}sucio=false;if(!stale)masLuego()}else explore()}
 async function explore(){
   form();ultimo=null;const pr=pide(),n=++turnNo,q={o:S.o,cer:cO(),dep:S.dep,ret:S.ret,flex:S.flex,direct:S.direct,...(S.month&&{month:S.month,dias:S.dias}),...(S.fin&&escapa(S)),...(misH()&&{hor:S.hor})},key=JSON.stringify(q);stale='';$('pick').hidden=true;
   const ini=performance.now(),vivas=S.view==='bub'&&VI.isConnected&&!$('v-explorar').hidden&&N.length;if(vivas){cancelAnimationFrame(raf);raf=0;const L=N;N=[];drawn='';despide(L)}
