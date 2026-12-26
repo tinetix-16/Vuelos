@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.42 · 2026-12-26 10:20">
+<meta name="app-version" content="v0.43 · 2026-12-26 11:00">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -232,7 +232,7 @@ const off=(tz,s)=>offCache[tz+s]??=(()=>{const t=D(s);t.setUTCHours(12);const p=
 const API='https://vuelos.tinetix.workers.dev',MEM={},HALF=18e5;
 async function ask(path,q,ms=25000){
   const key=path+'?'+new URLSearchParams(q),m=MEM[key];if(m&&Date.now()-m.t<HALF)return m.r;
-  const r=await fetch(API+key,{signal:AbortSignal.timeout?.(ms)}),j=await r.json();
+  const mk=(A[S.o]?.cc||'').toLowerCase(),r=await fetch(API+key+(/^[a-z]{2}$/.test(mk)&&mk!=='es'?'&mk='+mk:''),{signal:AbortSignal.timeout?.(ms)}),j=await r.json();
   if(!r.ok||j.error)throw Error(j.error||'Error '+r.status);
   MEM[key]={t:Date.now(),r:j};return j}
 /* Copia de la última búsqueda, para verla sin conexión */
@@ -397,7 +397,10 @@ async function masDestinos(n){if(S.fin||misH())return;const [mn,mx]=S.month?rang
   const L0=S.ret?gap(S.dep,S.ret):0,fl=+S.flex||0,qv=S.month?{desde:S.month+'-01',hasta:add(add(S.month+'-28',4).slice(0,7)+'-01',-1),min:S.ret?mn:0,max:S.ret?mx:0}:{desde:add(S.dep,-fl),hasta:add(S.dep,fl),min:S.ret?Math.max(1,L0-2*fl):0,max:S.ret?Math.min(40,Math.max(1,L0+2*fl)):0},Z=zonasG();
   // Y los destinos que no tienen nada en esas fechas salen con las más cercanas que haya, hasta un mes antes o después
   const lejos={desde:add(S.month?qv.desde:S.dep,S.month?-20:-30),hasta:add(S.month?qv.hasta:S.dep,S.month?20:30),min:S.ret?Math.max(1,Math.floor((S.month?mn:L0)*.6)):0,max:S.ret?Math.min(40,Math.ceil((S.month?mx:L0)*1.5)):0};
-  if(!guardado0.has(n)){guardado0.clear();guardado0.add(n);const [j,j2]=await Promise.all([qv,lejos].map(x=>ask('/viajes',{o:S.o,...x},30000).catch(()=>null)));if(n!==turnNo)return;const V0=(j?.vuelos||[]).filter(f=>S.month||!S.ret||Math.abs(gap(S.ret,f.ret))<=fl),V1=j2?.vuelos||[];
+  if(!guardado0.has(n)){guardado0.clear();guardado0.add(n);
+    // Barcelona se guarda cada noche; de cualquier otra ciudad, los meses que se buscan se traen ahora y luego se mantienen al día mientras se usen
+    if(S.o!=='BCN'){const M=[];for(let m=[lejos.desde,today].sort()[1].slice(0,7);m<=lejos.hasta.slice(0,7)&&M.length<4;m=add(m+'-28',4).slice(0,7))M.push(m);await Promise.all(M.map(m=>ask('/prepara',{o:S.o,m},30000).catch(()=>null)));if(n!==turnNo)return}
+    const [j,j2]=await Promise.all([qv,lejos].map(x=>ask('/viajes',{o:S.o,...x},30000).catch(()=>null)));if(n!==turnNo)return;const V0=(j?.vuelos||[]).filter(f=>S.month||!S.ret||Math.abs(gap(S.ret,f.ret))<=fl),V1=j2?.vuelos||[];
     const lis=(V,x)=>asList(S.o,V.filter(f=>!f.g&&A[f.d]&&f.d!==S.o&&!cO().includes(f.d)).map(f=>({...f,airV:f.airv,minV:f.minv,escV:f.escv,dep:f.hd,ret:f.hr,x}))),deG=V=>V.filter(f=>f.g).map(f=>({...f,a:f.d,esc:f.n===9?0:f.n,nk:f.n===9?1:0})),av=[...lis(V0,1),...lis(V1,0)];raw.push(...av);
     const p0=pon(deG(V0)),p1=pon(deG(V1),0);if(p0||p1||av.length)await enseña();if(n!==turnNo)return}
   if(!S.ret&&S.month)return;const hace=add(today,-3);

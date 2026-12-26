@@ -16,18 +16,36 @@ const AVIA = `INSERT INTO vistos ${COLS} SELECT o, substr(hd, 1, 10), d, substr(
 const GOOG = `INSERT INTO vistos ${COLS} SELECT json_extract(value, '$.o'), json_extract(value, '$.dep'), json_extract(value, '$.d'), json_extract(value, '$.ret'), 1, json_extract(value, '$.n'), min(json_extract(value, '$.p')), json_extract(value, '$.air'), json_extract(value, '$.air'), json_extract(value, '$.min'), 0, json_extract(value, '$.n') % 9, 0, '', '', ?3, ?2
  FROM json_each(?1) WHERE true GROUP BY 1, 2, 3, 4, 6` + CHOCA;
 
-async function aviasales(env, m) {
+async function aviasales(env, m, o = CASA, mk = 'es') {
   const pide = async ps => {
     const u = new URL('https://api.travelpayouts.com/aviasales/v3/prices_for_dates');
-    for (const [k, v] of Object.entries({ currency: 'eur', market: 'es', sorting: 'price', limit: 1000, direct: false, ...ps })) u.searchParams.set(k, v);
+    for (const [k, v] of Object.entries({ currency: 'eur', market: mk, sorting: 'price', limit: 1000, direct: false, ...ps })) u.searchParams.set(k, v);
     const r = await fetch(u, { headers: { 'X-Access-Token': env.TRAVELPAYOUTS_TOKEN.trim() } });
     return r.ok ? r.text() : '';
   };
-  const ida = { origin: CASA, departure_at: m }, L = [];
-  for (const unique of [true, false]) L.push({ ...ida, one_way: true, unique }, { destination: CASA, departure_at: m, one_way: true, unique }, { ...ida, return_at: m, one_way: false, unique }, { ...ida, return_at: suma(m, 1), one_way: false, unique });
+  const ida = { origin: o, departure_at: m }, L = [];
+  for (const unique of [true, false]) L.push({ ...ida, one_way: true, unique }, { destination: o, departure_at: m, one_way: true, unique }, { ...ida, return_at: m, one_way: false, unique }, { ...ida, return_at: suma(m, 1), one_way: false, unique });
   const R = (await Promise.allSettled(L.map(pide))).map(x => x.value || '').filter(x => x.startsWith('{') && x.length < 19e5), t = Date.now();
-  if (R.length) await env.DB.batch(R.map(x => env.DB.prepare(AVIA).bind(x, t)));
+  if (R.length) { const n = (await env.DB.batch(R.map(x => env.DB.prepare(AVIA).bind(x, t)))).reduce((s, x) => s + (x.meta?.rows_written || 0), 0); await env.DB.prepare('INSERT INTO uso (dia, n) VALUES (?1, ?2) ON CONFLICT (dia) DO UPDATE SET n = n + ?2').bind('w|' + hoy(), n).run(); }
   return R.length;
+}
+
+// Los demás orígenes se guardan solo si alguien los usa: la primera vez en el momento, y luego cada noche mientras se sigan buscando. TOPES: lo que se escribe al día, para no llegar al límite gratuito de 100.000
+const TOPES = { noche: 55000, dia: 80000 }, escrito = async env => (await env.DB.prepare('SELECT n FROM uso WHERE dia = ?').bind('w|' + hoy()).first())?.n || 0;
+export async function prepara(env, o, m) {
+  if (o === CASA) return { listo: true };
+  const ya = Date.now(), toca = await env.DB.prepare('INSERT INTO origenes (o, m, mk, visto, t) VALUES (?1, ?2, ?3, ?4, ?4) ON CONFLICT (o, m) DO UPDATE SET visto = ?4, mk = ?3 RETURNING t').bind(o, m, env.mk, ya).first();
+  if (toca.t !== ya && ya - toca.t < 20 * 36e5) return { listo: true };
+  if (await escrito(env) > TOPES.dia) return { lleno: true };
+  await env.DB.prepare('UPDATE origenes SET t = ? WHERE o = ? AND m = ?').bind(ya, o, m).run();
+  return { listo: await aviasales(env, m, o, env.mk) > 0 };
+}
+async function otros(env) {
+  if (await escrito(env) > TOPES.noche) return 'tope';
+  const x = await env.DB.prepare('SELECT o, m, mk FROM origenes WHERE m >= ? AND visto > ? AND t < ? ORDER BY visto DESC LIMIT 1').bind(hoy().slice(0, 7), Date.now() - 10 * DIA, Date.now() - 12 * 36e5).first();
+  if (!x) return 'hecho';
+  await env.DB.prepare('UPDATE origenes SET t = ? WHERE o = ? AND m = ?').bind(Date.now(), x.o, x.m).run();
+  return x.o + ' ' + x.m + ' ' + await aviasales(env, x.m, x.o, x.mk);
 }
 
 // Todo lo que se busca en Google, de día o de noche, también se guarda. v: lista de { o, d, dep, ret, n, p, air, min }
@@ -62,12 +80,12 @@ export async function paso(env, K) {
   const g = await env.DB.prepare("SELECT v FROM ajustes WHERE k = 'noche'").first(), h = hoy();
   let e = g ? JSON.parse(g.v) : { hecho: {} };
   if (e.dia !== h) e = { dia: h, paso: 0, hecho: Object.fromEntries(Object.entries(e.hecho).filter(([, d]) => d > mas(h, -40))), ...(e.media && { media: e.media }), log: [] };
-  if (e.paso >= PASOS) return 'hecho';
+  if (e.paso >= PASOS) return otros(env);
   const i = e.paso++, guarda = () => env.DB.prepare("INSERT OR REPLACE INTO ajustes (k, v) VALUES ('noche', ?)").bind(JSON.stringify(e)).run();
   await guarda(); let r;
   try {
     if (i < MESES) r = await aviasales(env, suma(h.slice(0, 7), i));
-    else if (i === MESES) r = (await env.DB.prepare('DELETE FROM vistos WHERE dep < ? OR t < CASE g WHEN 0 THEN ? ELSE ? END').bind(h, Date.now() - 5 * DIA, Date.now() - 12 * DIA).run()).meta?.changes;
+    else if (i === MESES) { await env.DB.batch([env.DB.prepare('DELETE FROM origenes WHERE m < ? OR visto < ?').bind(h.slice(0, 7), Date.now() - 30 * DIA), env.DB.prepare("DELETE FROM uso WHERE (dia LIKE 'v|%' OR dia LIKE 'w|%') AND substr(dia, 3, 10) < ?").bind(h)]); r = (await env.DB.prepare('DELETE FROM vistos WHERE dep < ? OR t < CASE g WHEN 0 THEN ? ELSE ? END').bind(h, Date.now() - 5 * DIA, Date.now() - 12 * DIA).run()).meta?.changes; }
     else {
       // De noche se gasta como mucho dos tercios de lo que toca por día, y nunca las 40 últimas
       const c = await K.cuantas(env), d = c?.renueva ? Math.max(1, (Date.parse(c.renueva) - Date.parse(h)) / DIA) : 30, tope = c ? Math.min(6, Math.floor((c.quedan - 40) / d * .7)) : 0;

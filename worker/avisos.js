@@ -116,14 +116,14 @@ export function novedad(a, p, hoy, ayer) {
   return l.length ? { t: `${a.t || a.d}, ${eur(p)}`, b: l.join('. ') + '.' + (a.s ? ' ' + a.s + '.' : ''), id: a.id } : null;
 }
 export async function ronda(env, K) {
-  const hoy = K.hoy(), ayer = K.mas(hoy, -1), { results } = await env.DB.prepare('SELECT id, sub, avisos FROM moviles ORDER BY id').all(); let quedan = 46;
+  const hoy = K.hoy(), ayer = K.mas(hoy, -1), { results } = await env.DB.prepare('SELECT id, sub, avisos FROM moviles ORDER BY id').all(), MK = Object.fromEntries((await env.DB.prepare('SELECT DISTINCT o, mk FROM origenes').all()).results.map(x => [x.o, x.mk])); let quedan = 45;
   const vale = a => a.fin || (a.month ? a.month >= K.mes(hoy) : a.dep >= hoy);
   for (const m of results) {
     const avisos = JSON.parse(m.avisos), hechos = {}; let sub = JSON.parse(m.sub), fuera = false;
     for (const a of [...avisos].sort((x, y) => partes(x) * gasto(x) - partes(y) * gasto(y))) { // primero los que gastan menos
       if (a.dia === hoy || !vale(a) || gasto(a) + 1 > quedan) continue;
       quedan -= gasto(a); const q = a.q?.dia === hoy ? a.q : { dia: hoy, pag: 0, p: 0, mal: 0 }; q.pag++; a.q = q; hechos[a.id] = a;
-      try { const p = await precio(a, q.pag, env, K); if (p && !(q.p && q.p <= p)) q.p = p; } catch { if (++q.mal < 3) { q.pag--; continue; } } // si Aviasales falla, se repite en la ronda siguiente, hasta tres veces
+      try { const p = await precio(a, q.pag, { ...env, mk: MK[a.o] }, K); if (p && !(q.p && q.p <= p)) q.p = p; } catch { if (++q.mal < 3) { q.pag--; continue; } } // si Aviasales falla, se repite en la ronda siguiente, hasta tres veces
       if (q.pag < partes(a)) continue;
       a.dia = hoy; a.q = null; if (!q.p) continue;
       const msg = novedad(a, q.p, hoy, ayer); a.h = une(a.h, [[hoy, q.p]]);
