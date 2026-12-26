@@ -7,7 +7,7 @@
 <link rel="alternate" hreflang="es" href="./"><link rel="alternate" hreflang="en" href="en.html">
 <script>/* Cada persona ve la app en su idioma: el que haya elegido o el del móvil */
 {let l='';try{l=localStorage.getItem('vuelos-idioma')}catch{}const p=/\/en\.html$/.test(location.pathname)?'en':'es';l||=/^(es|ca|gl|eu)/i.test(navigator.language||'es')?'es':'en';if(l!==p&&!/[?&]comprobar=/.test(location.search))location.replace((l==='en'?'en.html':'./')+location.search+location.hash)}</script>
-<meta name="app-version" content="v0.44 · 2026-12-26 11:40">
+<meta name="app-version" content="v0.45 · 2026-12-26 11:45">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -680,7 +680,7 @@ const cerca=n=>[Math.max(1,n-2),n+2]; // con fechas fijas, el calendario admite 
 function openFlights(d){normales();if(S.fin){V={d,fin:escapa(S),ret:'x',len:-1,ex:raw.find(b=>b.d===d)?.r};go('vuelos');return}
   const b=S.d?null:list.find(x=>x.d===d),mes=S.month?(S.ret?rango(S.dias):null):0;
   V=S.d&&S.month?{d,m:S.month,rg:mes,dep:'',ret:'',busca:S.ret&&conPrevio(S.month,S.dias)?S.dias:''}:(([dep,ret])=>({d,m:dep.slice(0,7),rg:mes!==0?mes:ret?cerca(gap(dep,ret)):null,dep,ret,ex:b?.r,...(b?.g&&{ga:b.a,gx:{dep,ret,p:b.f.p-(b.f.e||0)}})}))(b?[b.dep,b.ret]:[S.dep,S.ret]);go('vuelos')}
-const MARCA='',conMarca=l=>MARCA?l+(l.includes('?')?'&':'?')+'marker='+MARCA:l; // MARCA: número de afiliado de Travelpayouts (es público)
+const MARCA='829136',conMarca=l=>MARCA?l+(l.includes('?')?'&':'?')+'marker='+MARCA:l; // MARCA: número de afiliado de Travelpayouts (es público)
 const card=(f,long,when,ver)=>`<article class="fl"><div class="row"><h3>${when||cias(f)}</h3><strong>${eur(f.p)}</strong></div>
 ${f.legs.map((l,i)=>`<div class="track" style="width:${l.min?Math.max(18,100*l.min/long):100}%">${'<i style="flex:1"></i>'.repeat(l.esc+1)}</div><div class="row"><span>${f.legs.length>1?(i?'Return ':'Outbound '):''}${hm(l.t1)}${l.t2!=null?' to '+hm(l.t2):''}${l.plus?(l.plus>0?' +':' ')+l.plus:''}</span><span>${esc(l.esc,l.w)}${l.min?', '+dur(l.min):''}</span></div><ul class="tra">${tramos(l)}</ul>`).join('')}
 <div class="mut">${via(f)?`<b class="src">${via(f)}</b>`:''}${[f.apart&&'Two separate tickets',f.e&&`Includes about ${eur(f.e)} for the bag`,f.web&&'On '+f.web,f.v&&'Seen on '+day(f.v)].filter(Boolean).join('. ')}</div>
