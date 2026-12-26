@@ -539,3 +539,12 @@ L M X J V S D => M T W T F S S
 Comprar en Google Flights => Buy on Google Flights
 Allí elige el de  => There, choose the 
  que sale a las  =>  flight leaving at 
+=Horario => Times
+Horario ( => Times (
+"dht">Horario => "dht">Times
+Hora local de cada ciudad. Google Flights solo enseña la hora de la ida. La de la vuelta se elige allí. => Local time in each city. Google Flights only shows the outbound times. You choose the return there.
+Ningún vuelo a esas horas => No flights at those times
+Cambia el horario o prueba otro día. => Change the times or try another day.
+Sale a las  => Departs at 
+Ver 1 vuelo => See 1 flight
+=Aplicar => Apply
