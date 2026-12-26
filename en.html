@@ -7,7 +7,7 @@
 <link rel="alternate" hreflang="es" href="./"><link rel="alternate" hreflang="en" href="en.html">
 <script>/* Cada persona ve la app en su idioma: el que haya elegido o el del móvil */
 {let l='';try{l=localStorage.getItem('vuelos-idioma')}catch{}const p=/\/en\.html$/.test(location.pathname)?'en':'es';l||=/^(es|ca|gl|eu)/i.test(navigator.language||'es')?'es':'en';if(l!==p&&!/[?&]comprobar=/.test(location.search))location.replace((l==='en'?'en.html':'./')+location.search+location.hash)}</script>
-<meta name="app-version" content="v0.48 · 2026-12-26 13:20">
+<meta name="app-version" content="v0.49 · 2026-12-26 23:35">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -86,7 +86,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 <div class="act" id="act" hidden></div>
 
 <div id="res"></div><div id="lado"><div class="row"><h2 style="font-size:18px">Filters</h2><button class="link" id="quita2">Clear all</button></div></div>
-<div class="abajo"><div class="pick row" id="pick"></div>
+<div class="abajo"><div id="mas" class="no"></div><div class="pick row" id="pick"></div>
 <div class="cont" id="cont" role="group" aria-label="Continents shown"></div></div>
 </section>
 
@@ -103,7 +103,7 @@ details summary{padding:12px 16px;font-weight:700;cursor:pointer;border-top:1px 
 .track i:first-child{border-radius:4px 0 0 4px}.track i:last-child{border-radius:0 4px 4px 0}.track i:only-child{border-radius:4px}
 .src{display:inline-block;border:1px solid var(--mut);border-radius:4px;padding:2px 6px 0;margin-right:4px;font-size:12px;color:var(--ink)}
 .otras{display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:9px 16px 10px;border-bottom:1px solid var(--line)}.otras span{font-size:14px;font-weight:600;color:var(--mut);width:100%}.otras a{flex:1 1 auto;text-align:center;border:2px solid var(--ink);border-radius:6px;padding:7px 4px 5px;font-size:13.5px;font-weight:700;text-decoration:none;white-space:nowrap}
-.hb{border:2px solid var(--ink);border-radius:6px;background:none;min-height:46px;padding:2px 12px 0;font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px;white-space:nowrap}.hb svg{margin-top:-2px;flex:none}.hb.on{background:var(--y);border-color:var(--y);color:var(--k)}#dh .dl{overflow:auto}#dh .dl>*{flex:none}#dh h3{font-size:16px;margin:12px 0 2px}.btn.com{min-height:44px;font-size:16px;border-radius:22px;padding:3px 18px 0;margin-top:6px}.go{display:flex;gap:18px}.go a{display:inline-flex;align-items:center;min-height:40px;font-weight:700;font-size:15px;color:var(--ink)}
+.hb{border:2px solid var(--ink);border-radius:6px;background:none;min-height:46px;padding:2px 12px 0;font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px;white-space:nowrap}.hb svg{margin-top:-2px;flex:none}.hb.on{background:var(--y);border-color:var(--y);color:var(--k)}#dh .dl{overflow:auto}#dh .dl>*{flex:none}#dh h3{font-size:16px;margin:12px 0 2px}#mas{display:flex;justify-content:flex-end;align-items:center;gap:14px;padding:0 16px;font-size:14px;line-height:18px}#mas.no{visibility:hidden}#mas[hidden]{display:none}#mas{min-height:40px}#mas .mut{flex:1;min-width:0}#mas button{min-height:40px;font-size:15px;white-space:nowrap}#mas button:disabled{opacity:.7}.btn.com{min-height:44px;font-size:16px;border-radius:22px;padding:3px 18px 0;margin-top:6px}.go{display:flex;gap:18px}.go a{display:inline-flex;align-items:center;min-height:40px;font-weight:700;font-size:15px;color:var(--ink)}
 .foot{position:sticky;bottom:var(--nav);background:var(--bg);border-top:2px solid var(--ink);padding:10px 16px}.foot.carta{bottom:calc(var(--nav) + 8px);z-index:3;border:0;background:var(--card);padding:12px 16px 14px;box-shadow:0 0 0 4px var(--bg)}#det{scroll-margin-top:8px}
 </style>
 <section id="v-vuelos" hidden></section>
@@ -170,7 +170,7 @@ dialog::backdrop{background:rgba(27,27,31,.55)}
 <style>
 /* Tablet en vertical: todo el ancho, y abajo la ficha junto a los continentes */
 @media(min-width:700px){#app,nav{max-width:none}dialog{margin:auto;border-radius:18px;width:520px}#v-cuenta .pad{max-width:680px;margin:0 auto}#paist{max-width:520px}.wait{height:70dvh}
-.abajo{display:flex;align-items:center;padding:0 12px;gap:12px}.pick{flex:1;margin:4px 0 8px}.cont{flex:0 0 min(440px,50%)}.pick p{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.pick h2{white-space:normal}
+#mas{padding:0}#mas .mut{display:none}.abajo{display:flex;align-items:center;padding:0 12px;gap:12px}.pick{flex:1;margin:4px 0 8px}.cont{flex:0 0 min(440px,50%)}.pick p{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.pick h2{white-space:normal}
 #res:has(>.dest){display:grid;grid-template-columns:1fr 1fr;align-content:start}
 #v-vuelos:has(#cal){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto 1fr;align-items:start}#v-vuelos:has(#cal)>.top{grid-column:1/-1}#cal,#calx,#calt,#pie{grid-column:1}#calt{justify-self:stretch}#v-vuelos:has(#cal)>#det{grid-column:2;grid-row:2/7;border-left:1px solid var(--line);align-self:stretch}#v-vuelos .foot.carta{position:static;margin:8px 16px 16px}
 #v-vuelos:not(:has(#cal))>:not(.top){max-width:760px;margin-inline:auto}
@@ -431,14 +431,22 @@ async function masDestinos(n){if(S.fin||misH())return;const [mn,mx]=S.month?rang
     const [j,j2]=await Promise.all([qv,lejos].map(x=>ask('/viajes',{o:S.o,...x},30000).catch(()=>null)));if(n!==turnNo)return;const V0=(j?.vuelos||[]).filter(f=>S.month||!S.ret||Math.abs(gap(S.ret,f.ret))<=fl),V1=j2?.vuelos||[];
     const lis=(V,x)=>asList(S.o,V.filter(f=>!f.g&&A[f.d]&&f.d!==S.o&&!cO().includes(f.d)).map(f=>({...f,airV:f.airv,minV:f.minv,escV:f.escv,dep:f.hd,ret:f.hr,x}))),deG=V=>V.filter(f=>f.g).map(f=>({...f,a:f.d,esc:f.n===9?0:f.n,nk:f.n===9?1:0})),av=[...lis(V0,1),...lis(V1,0)];raw.push(...av);
     const p0=pon(deG(V0)),p1=pon(deG(V1),0);if(p0||p1||av.length)await enseña();if(n!==turnNo)return}
-  // Después, Google Flights región a región mientras se miran las burbujas. Para si se sale o se cambia la búsqueda, y se salta las regiones de las que ya hay precios recientes
-  if(!S.ret&&S.month)return;const yo=++tanda,hace=add(today,-3),mira=()=>n===turnNo&&yo===tanda&&!$('v-explorar').hidden&&!document.hidden,on=['as','eu','na','sa','af','oc'].filter(k=>!S.off.includes(k)||(k==='as'&&!S.off.includes('om'))),
-    hay=k=>new Set(raw.filter(b=>{const z=zoneOf(b.d);return b.g&&b.x&&!b.nk&&b.v>=hace&&vale(b.f.stops.length)&&(z===k||(k==='as'&&z==='om'))}).map(b=>b.d)).size>=(k==='oc'||k==='af'?6:12);
-  let R=on.filter(k=>!hay(k));if(!R.length)return;const c=await ask('/cupo',{}).catch(()=>null);if(!mira())return;
-  if(c?.quedan!=null&&c.quedan<100)R=on.length>3?['',R[0]]:R.slice(0,2); // con poco cupo, solo lo principal
-  let ya0=false;for(const zona of R){const p={...q,...(zona&&{zona})},k='/mundo?'+new URLSearchParams(p);if(ya0&&!MEM[k]){await new Promise(r=>setTimeout(r,4500));if(!mira())return}ya0=true;
-    const j=await ask('/mundo',p,60000).catch(()=>null);if(j?.cupo){delete MEM[k];return}if(n!==turnNo)return;if(j&&pon(j.vuelos||[]))await enseña();if(!mira())return}}
-let tanda=0;const guardado0=new Set();let tMas=0;const masLuego=()=>{clearTimeout(tMas);const n=turnNo;tMas=setTimeout(()=>{if(n===turnNo&&!stale)masDestinos(n)},1500)}; // al tocar varios continentes o filtros seguidos, solo se busca al acabar
+  // Después, una sola búsqueda en Google Flights: el mundo entero o, con pocos continentes encendidos, el primero sin precios recientes. Las demás regiones se piden con el botón, de una en una, para que el cupo del mes dure
+  if(!S.ret&&S.month)return;const hace=add(today,-3);
+  if(MAS.n!==n)Object.assign(MAS,{n,ya:new Set(),auto:'',va:'',msg:''});
+  MAS.falta=()=>{const on=['as','eu','na','sa','af','oc'].filter(k=>!S.off.includes(k)||(k==='as'&&!S.off.includes('om')));return {on,R:on.filter(k=>!MAS.ya.has(k)&&new Set(raw.filter(b=>{const z=zoneOf(b.d);return b.g&&b.x&&!b.nk&&b.v>=hace&&vale(b.f.stops.length)&&(z===k||(k==='as'&&z==='om'))}).map(b=>b.d)).size<(k==='oc'||k==='af'?6:12))}};
+  MAS.pide=async(zona,mano)=>{const {auto,...q0}=q,p={...(mano?q0:q),...(zona&&{zona})},k='/mundo?'+new URLSearchParams(p),antes=new Set(raw.map(b=>b.d)).size;if(zona)MAS.ya.add(zona);
+    if(mano){MAS.va=zona;MAS.msg='';pintaMas()}
+    let j=null,er='';try{j=await ask('/mundo',p,60000)}catch(e){er=/^[A-ZÁÉÍÓÚ]/.test(e.message)&&!/^Error /.test(e.message)?e.message+'.':'Could not search. Try again.'}
+    if(j?.cupo)delete MEM[k];if(n!==turnNo)return;if(er||j?.cupo)MAS.ya.delete(zona);const hay=j&&!j.cupo&&pon(j.vuelos||[]);
+    if(mano){const m=new Set(raw.map(b=>b.d)).size-antes;MAS.va='';MAS.msg=er||(m?m===1?'1 new destination':m+' new destinations':hay?'Prices up to date':'Nothing more there')}
+    if(hay)await enseña();pintaMas()};
+  const {on,R}=MAS.falta(),z=on.length>3?'':R[0];if(R.length&&MAS.auto!==on.join()){MAS.auto=on.join();await MAS.pide(z)}pintaMas()}
+const MAS={n:-1},EN={as:'Asia',eu:'Europe',na:'North America',sa:'South America',af:'Africa',oc:'Oceania'};
+function pintaMas(){const e=$('mas'),ok=MAS.n===turnNo&&!S.fin&&!misH()&&!stale&&raw.length&&!ultimo,z=MAS.va||(ok&&MAS.falta().R[0]),ve=ok&&(z||MAS.msg);e.classList.toggle('no',!ve);
+  if(ve)e.innerHTML=`<span class="mut" role="status">${MAS.msg}</span>${z?`<button class="link" data-z="${z}" ${MAS.va?'disabled':''}>${MAS.va?'Searching in '+EN[z]+'…':'Search more in '+EN[z]}</button>`:''}`}
+$('mas').onclick=e=>{const b=e.target.closest('[data-z]');if(b&&!MAS.va&&MAS.n===turnNo)MAS.pide(b.dataset.z,1)};
+const guardado0=new Set();let tMas=0;const masLuego=()=>{clearTimeout(tMas);const n=turnNo;tMas=setTimeout(()=>{if(n===turnNo&&!stale)masDestinos(n)},1500)}; // al tocar varios continentes o filtros seguidos, solo se busca al acabar
 function vuelve(){ultimo=null;if(raw.length&&!stale&&hecha[0]===pide()&&Date.now()-hecha[1]<6e5){if(sucio)cambia();else{form();results()}sucio=false;if(!stale)masLuego()}else explore()}
 async function explore(){
   form();ultimo=null;const pr=pide(),n=++turnNo,q={o:S.o,cer:cO(),dep:S.dep,ret:S.ret,flex:S.flex,direct:S.direct,...(S.month&&{month:S.month,dias:S.dias}),...(S.fin&&escapa(S)),...(misH()&&{hor:S.hor})},key=JSON.stringify(q);stale='';$('pick').hidden=true;
@@ -466,13 +474,14 @@ function pickBar(){const b=list.find(x=>x.d===sel);
   {const h=$('pick').querySelector('h2'),e=h.querySelector('.nota');if(e&&k!=='n'&&h.scrollWidth>h.clientWidth)e.textContent=pctB(b)} // si no cabe entero, solo el porcentaje
   const mm=b.dep.slice(5,7),pon=t=>{if(t&&sel===b.d&&$('tpb'))$('tpb').textContent=(m||b.f.e||b.sem>1?'. ':'')+corto(t,mm)};clearTimeout(tTP);if(CLI[mm]?.d[b.d])pon(CLI[mm].d[b.d]);else tTP=setTimeout(()=>{if(sel===b.d)tiempo(b.d,mm).then(pon)},450);
 }
-function results(){
+function results(){$('mas').hidden=!!(S.fin||misH()||!S.ret&&S.month); // su hueco se reserva desde el principio para que las burbujas no salten al aparecer
   const L=list;
   if(!L.some(b=>b.d===sel)){sel=L[0]?.d||'';pg=0}
   if(!L.length){$('res').innerHTML=`<div class="empty"><h2>No prices with these filters</h2><p>${[S.fin?'Try other getaway days or times':S.month?S.dias?'Try another month or trip length':'Try another month':'Try other dates or more flexibility',S.max&&'raise your budget',hayC()&&'choose other weather',(S.esc||S.tesc||misH())&&'remove a filter',S.off.length&&'turn on more continents below',Object.keys(S.vis).length&&'restore one from "My places"',S.exact&&'turn off "Only my dates"'].filter(Boolean).join(', ')}.</p></div>`}
   else if(S.view==='list')$('res').innerHTML=L.map(b=>`<button class="dest ${b.d===sel?'on':''}" data-d="${b.d}"><b>${b.d}</b><span><span style="font-weight:600">${dot(zoneOf(b.d))}${C(b.d)}${conP(b.d)}</span><br><span class="mut">${b.o&&b.o!==S.o?'From '+C(b.o)+'. ':''}${span(b.dep,b.ret)}. ${info(b)}</span></span><span class="pr"><b>${eur(b.f.p)}</b>${notaB(b)?`<span class="nota ${notaB(b)}">${notaB(b)==='n'?NOTA.n:pctB(b)}</span>`:''}</span></button>`).join('');
   else{pickBar();visual(L)}
   pickBar();
+  pintaMas();
 }
 let raf=0,noClick=0,pg=0,N=[],Lv=[],drawn='',BH=404;
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),ANCHA=matchMedia('(min-width:1024px),(min-width:700px) and (max-height:500px)'),navH=()=>ANCHA.matches?0:document.querySelector('nav').offsetHeight;

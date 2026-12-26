@@ -548,3 +548,11 @@ Cambia el horario o prueba otro día. => Change the times or try another day.
 Sale a las  => Departs at 
 Ver 1 vuelo => See 1 flight
 =Aplicar => Apply
+1 destino nuevo => 1 new destination
+ destinos nuevos =>  new destinations
+Precios al día => Prices up to date
+No hay más ahí => Nothing more there
+Buscar más en  => Search more in 
+Buscando en  => Searching in 
+No se ha podido buscar. Prueba otra vez. => Could not search. Try again.
+=Norteamérica => North America
