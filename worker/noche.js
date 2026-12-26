@@ -36,7 +36,7 @@ export const apunta = (env, L) => L.length ? env.DB.prepare(GOOG).bind(JSON.stri
 // Qué preguntar a Google esta noche: destinos de un continente para un mes y una duración. Gana lo que lleva más días sin mirarse, con ventaja para los meses que se han buscado hace poco. El tercer dato son compañías concretas: Qatar, Emirates, Etihad y Turkish
 const PLAN = [[21, 'as'], [21, 'as', 'QR,EK,EY,TK'], [21, 'sa'], [21, 'na'], [3, 'as'], [3, ''], [3, 'na'], [3, 'sa'], [2, ''], [2, 'eu'], [21, 'oc']];
 async function continente(env, e, K) {
-  const h = hoy(), { results } = await env.DB.prepare("SELECT k FROM busquedas WHERE (k LIKE 'mundo|%' OR k LIKE 'cal|%') AND t > ?").bind(Date.now() - 7 * DIA).all(), pedidos = new Set(results.map(x => /\|(\d{4}-\d{2})-/.exec(x.k)?.[1]).filter(Boolean));
+  const h = hoy(), { results } = await env.DB.prepare("SELECT k FROM busquedas WHERE (k LIKE 'mundo|%' OR k LIKE 'cal|%' OR k LIKE 'viajes|%') AND t > ?").bind(Date.now() - 7 * DIA).all(), pedidos = new Set(results.map(x => /\|(\d{4}-\d{2})-/.exec(x.k)?.[1]).filter(Boolean));
   let mejor = null;
   for (let i = 0; i < 6; i++) { const m = suma(h.slice(0, 7), i); if (!i && +h.slice(8) > 15) continue;
     PLAN.forEach(([dur, zona, cias = ''], j) => { const k = [m, dur, zona, ...(cias ? ['cias'] : [])].join(), dias = e.hecho[k] ? (Date.parse(h) - Date.parse(e.hecho[k])) / DIA : 20, s = dias * (pedidos.has(m) ? 3 : 1) - i * .5 - j * .2; if (dias >= 5 && (!mejor || s > mejor.s)) mejor = { s, k, m, dur, zona, cias }; }); }

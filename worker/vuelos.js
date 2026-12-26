@@ -277,15 +277,16 @@ async function cuantas(env) {
   return null;
 }
 // Reparto: las automáticas se frenan para que el cupo llegue a fin de mes, y siempre dejan 40 para las que se piden a mano
-const cupo = async env => {
+// Buscar destinos (principal) es lo que más rinde: una búsqueda trae un continente. Solo se frena al llegar a esas 40
+const cupo = async (env, principal) => {
   const u = await env.DB.prepare('SELECT coalesce(sum(n), 0) mes, coalesce(sum(CASE WHEN dia = ? THEN n END), 0) hoy FROM uso WHERE dia LIKE ?').bind(hoy(), mes(hoy()) + '%').first(), c = await cuantas(env), q = c ? c.quedan : 250 - u.mes;
   const fin = c?.renueva || sigue(mes(hoy())) + '-01', d = Math.max(1, Math.round((Date.parse(fin) - Date.parse(hoy())) / DIA));
-  return q > 40 && u.hoy < Math.max(12, Math.ceil((q - 40) / d * 2.5));
+  return q > 40 && u.hoy < (principal ? TOPE : Math.max(12, Math.ceil((q - 40) / d * 2.5)));
 };
 async function guardado(env, k, auto, dias, fn) {
   const g = await env.DB.prepare('SELECT t, r FROM busquedas WHERE k = ?').bind(k).first(), ya = Date.now();
   if (g && ya - g.t < dias * DIA) return { ...JSON.parse(g.r), t: g.t };
-  if (auto && !await cupo(env)) return g ? { ...JSON.parse(g.r), t: g.t } : { cupo: true };
+  if (auto && !await cupo(env, k.startsWith('mundo|'))) return g ? { ...JSON.parse(g.r), t: g.t } : { cupo: true };
   const out = await fn();
   await env.DB.prepare('INSERT OR REPLACE INTO busquedas (k, t, r) VALUES (?, ?, ?)').bind(k, ya, JSON.stringify(out)).run();
   return { ...out, t: ya };
