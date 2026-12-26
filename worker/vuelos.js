@@ -273,6 +273,16 @@ async function skyscanner({ o, d, ida, vuelta, directo }, env) {
 
 // Google Flights para completar lo que Aviasales no tiene. Cada consulta gasta una sola búsqueda y se guarda dos o tres días.
 // Las que hace la app por su cuenta (auto) paran antes de agotar el cupo, para que siempre queden para las que se piden a mano
+// Cambio de moneda desde el euro, una vez al día (Exchange Rate API)
+async function cambio(env) {
+  const g = await env.DB.prepare("SELECT v FROM ajustes WHERE k = 'cambio'").first(), v = g ? JSON.parse(g.v) : null;
+  if (v && Date.now() - v.t < DIA) return v;
+  try {
+    const j = await (await fetch('https://open.er-api.com/v6/latest/EUR', { signal: AbortSignal.timeout(8000) })).json();
+    if (j.result === 'success' && j.rates?.USD > 0) { const n = { t: Date.now(), r: j.rates }; await env.DB.prepare("INSERT OR REPLACE INTO ajustes (k, v) VALUES ('cambio', ?)").bind(JSON.stringify(n)).run(); return n; }
+  } catch {}
+  return v || { t: 0, r: {} };
+}
 // Lo que queda de verdad, según SerpApi. Preguntarlo no gasta búsquedas
 let saldo = null;
 async function cuantas(env) {
@@ -353,7 +363,7 @@ export default {
     if (req.method === 'POST' && ['/entrar', '/cuenta', '/salir'].includes(u.pathname) && origen) return cuenta(req, env, u.pathname, avisos.reparte).then(r => out(...r), e => out({ error: e?.propio || 'No se ha podido guardar la cuenta' }, 500));
     if (req.method !== 'GET') return out({ error: 'Solo lectura' }, 405);
     if (req.method === 'GET' && u.pathname === '/clave') return out({ ...await avisos.clave(env), google: await cliente(env) });
-    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas', '/ciudades', '/clima', '/calendario', '/mundo', '/cupo', '/viajes', '/vueltas', '/prepara'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
+    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas', '/ciudades', '/clima', '/calendario', '/mundo', '/cupo', '/viajes', '/vueltas', '/prepara', '/cambio', '/donde'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
     if (!env.TRAVELPAYOUTS_TOKEN) return out({ error: 'Falta guardar la clave TRAVELPAYOUTS_TOKEN en Cloudflare' }, 500);
     try {
       if (u.pathname === '/') { // comprobación: abre esta dirección en el navegador
@@ -369,6 +379,8 @@ export default {
         const e = { o: g('o'), d: g('d'), sal: num('sal', 6), hs: num('hs', 23), vue: num('vue', 6), hv: num('hv', 23), pag: num('pag', 4) || 1, directo: g('directo') === '1', h: leerH(g('h')) };
         return iata(e.o) && (!e.d || iata(e.d)) && [e.sal, e.hs, e.vue, e.hv].every(x => x !== null) ? out(await (g('cerca') === '1' && !e.d ? vecinoFin : escapadas)(e, env)) : out({ error: 'Los días de la escapada no son válidos' }, 400);
       }
+      if (u.pathname === '/donde') { const c = req.cf || {}, n = x => x == null || x === '' ? null : Math.round(Number(x) * 10) / 10; return out({ cc: c.country || '', lat: n(c.latitude), lon: n(c.longitude) }); } // aproximado y no se guarda
+      if (u.pathname === '/cambio') return out(await cambio(env));
       if (u.pathname === '/prepara') return iata(g('o')) && /^\d{4}-(0[1-9]|1[0-2])$/.test(g('m')) && g('m') >= mes(hoy()) && g('m') < mas(hoy(), 340).slice(0, 7) ? out(await noche.prepara(env, g('o'), g('m'))) : out({ error: 'Falta el origen o el mes' }, 400);
       if (u.pathname === '/vueltas') { const ds = g('da').split(','); return iata(g('o')) && fecha(g('ida')) && ds.length < 8 && ds.every(iata) ? out(await noche.vueltas(env, g('o'), ds, g('ida'))) : out({ error: 'Falta el destino o la fecha' }, 400); }
       if (u.pathname === '/viajes') { const v = { o: g('o'), desde: g('desde'), hasta: g('hasta'), min: num('min', 40), max: num('max', 40) }; return iata(v.o) && fecha(v.desde) && fecha(v.hasta) && v.min !== null && v.max >= v.min ? out(await guardado(env, ['viajes', v.o, v.desde, v.hasta, v.min, v.max].join('|'), false, .125, () => noche.viajes(env, v))) : out({ error: 'Las fechas no son válidas' }, 400); }

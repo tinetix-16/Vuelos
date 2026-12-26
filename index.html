@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Bubble Trip</title>
-<meta name="app-version" content="v0.43 · 2026-12-26 11:00">
+<link rel="alternate" hreflang="es" href="./"><link rel="alternate" hreflang="en" href="en.html">
+<script>/* Cada persona ve la app en su idioma: el que haya elegido o el del móvil */
+{let l='';try{l=localStorage.getItem('vuelos-idioma')}catch{}const p=/\/en\.html$/.test(location.pathname)?'en':'es';l||=/^(es|ca|gl|eu)/i.test(navigator.language||'es')?'es':'en';if(l!==p&&!/[?&]comprobar=/.test(location.search))location.replace((l==='en'?'en.html':'./')+location.search+location.hash)}</script>
+<meta name="app-version" content="v0.44 · 2026-12-26 11:40">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -91,7 +94,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);margin:0;fle
 .route{font-size:32px;display:flex;align-items:center;gap:12px}
 #cal .zoom{padding:10px 12px 6px}.sem,.dias7{display:grid;grid-template-columns:repeat(7,1fr)}.sem{text-align:center;font-size:13px;font-weight:600;color:var(--mut);padding-bottom:4px}#calg{position:relative}#calg canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.dias7{position:absolute;inset:0;grid-auto-rows:var(--al,64px)}.dias7 button{border:0;background:none;padding:calc(var(--al,64px) - 16px) 0 0;font-size:12px;line-height:14px;font-weight:600;color:var(--mut)}.dias7 [aria-pressed=true]{color:var(--ink);font-weight:800}.dias7 button:disabled{opacity:.4}
 .iv{display:flex;gap:10px;padding:2px 12px 12px}.iv button{flex:1;text-align:left;border:2px solid var(--line);border-radius:14px;padding:7px 14px;background:none;color:var(--ink);font-size:14px;line-height:20px}.iv b{display:block;font-size:18px;line-height:24px}.iv [aria-pressed=true]{border-color:var(--y)}
-details.cia{border-top:1px solid var(--line)}.cia>summary{border:0;padding:13px 16px;display:grid;grid-template-columns:1fr auto 12px;gap:1px 12px;align-items:center;list-style:none;font-weight:400}.cia>summary::-webkit-details-marker{display:none}.cia>summary h3{font-size:18px;color:var(--ink)}.cia>summary strong{font-size:23px;line-height:28px;font-weight:800;white-space:nowrap}.cia>summary::after{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);grid-area:1/3;margin-top:-5px}.cia[open]>summary::after{transform:rotate(225deg);margin-top:5px}.cia>summary span{grid-column:1/3;font-size:14px;color:var(--mut)}.cia .fl{margin-left:14px}
+label.mon{display:grid;gap:6px;font-weight:600}label.mon select{width:100%;height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:var(--bg);color:var(--ink);font:600 16px Overpass,sans-serif}#idi button{flex:1}details.cia{border-top:1px solid var(--line)}.cia>summary{border:0;padding:13px 16px;display:grid;grid-template-columns:1fr auto 12px;gap:1px 12px;align-items:center;list-style:none;font-weight:400}.cia>summary::-webkit-details-marker{display:none}.cia>summary h3{font-size:18px;color:var(--ink)}.cia>summary strong{font-size:23px;line-height:28px;font-weight:800;white-space:nowrap}.cia>summary::after{content:"";width:9px;height:9px;border:solid var(--ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);grid-area:1/3;margin-top:-5px}.cia[open]>summary::after{transform:rotate(225deg);margin-top:5px}.cia>summary span{grid-column:1/3;font-size:14px;color:var(--mut)}.cia .fl{margin-left:14px}
 .fl{padding:11px 16px;border-top:1px solid var(--line);display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .fl .row{align-items:baseline}.fl h3{font-size:17px;color:var(--ink)}.fl strong{font-size:23px;line-height:26px;font-weight:800;color:var(--ink);white-space:nowrap}
 .tra{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:1px}.tra li{display:flex;justify-content:space-between;gap:12px;font-size:13.500px;line-height:18px}.tra .esp::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--y);flex:none;align-self:center;margin-right:-5px}.tra .esp b{margin-left:auto}.tra b{color:var(--ink);font-weight:600;text-align:right;flex:none;max-width:52%}
@@ -128,9 +131,11 @@ details summary{padding:12px 16px;font-weight:700;cursor:pointer;border-top:1px 
 <div class="top"><h1>Mi cuenta</h1></div>
 <div class="pad"><div id="cue" style="display:grid;gap:12px"></div>
 <button class="btn" id="wipe">Borrar mis búsquedas y avisos</button><p class="mut" id="wiped" role="status"></p>
+<h2>Idioma y moneda</h2><div class="seg" id="idi" role="group" aria-label="Idioma"><button data-i="es" lang="es">Español</button><button data-i="en" lang="en">English</button></div>
+<label class="mon">Moneda<select id="mon"></select></label><p class="mut" id="mont" role="status"></p>
 <h2>Avisos al móvil</h2><div id="avc" style="display:grid;gap:10px"></div>
 <h2>Burbujas</h2><label class="chk" style="white-space:normal"><input type="checkbox" id="incl">Mover al inclinar el móvil</label><p class="mut" id="inclt" role="status"></p>
-<h2>Versión <span id="ver"></span></h2><p>La app se actualiza sola cuando hay una versión nueva. Los precios son reales, de Aviasales, Google Flights y Skyscanner. El clima es de <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> y <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p><p id="cup" hidden></p>
+<h2>Versión <span id="ver"></span></h2><p>La app se actualiza sola cuando hay una versión nueva. Los precios son reales, de Aviasales, Google Flights y Skyscanner. El clima es de <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> y <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p><p id="cup" hidden></p><p>El cambio de moneda es de <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Exchange Rate API</a>. <a href="privacidad.html">Privacidad y cookies</a>.</p><p class="mut" id="afi" hidden>Si compras desde los enlaces de Aviasales, la app puede recibir una comisión. A ti te cuesta lo mismo.</p>
 <button class="btn y" id="chk">Buscar actualización</button><p class="mut" id="chkt" role="status"></p></div>
 </section>
 </main>
@@ -223,7 +228,14 @@ const span=(a,b)=>!b?day(a)+', solo ida':a.slice(0,7)===b.slice(0,7)?D(a).getUTC
 const DIAS={'':'Hasta un mes','1-6':'Menos de 1 semana','7-31':'Más de 1 semana','14-31':'Más de 2 semanas','21-31':'Más de 3 semanas'},rango=k=>(k||'1-31').split('-').map(Number); // días en destino
 const MESES='enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
 const mesTxt=m=>MESES[+m.slice(5)-1]+' '+m.slice(0,4),DIA='domingo lunes martes miércoles jueves viernes sábado'.split(' '),libre=()=>S.month||S.fin,escapa=x=>({fin:1,sal:x.sal,hs:x.hs,vue:x.vue,hv:x.hv}),cuando=x=>x.fin?`escapadas de ${DIA[x.sal]} a ${DIA[x.vue]}`:x.month?mesTxt(x.month)+(x.ret?x.dias?', '+DIAS[x.dias].toLowerCase():'':', solo ida'):span(x.dep,x.ret); // unas fechas o un mes entero
-const eur=n=>n.toLocaleString('es-ES')+'\u00a0€';
+/* Moneda: por dentro todo va en euros; solo se convierte al enseñarlo, con el cambio del día */
+const IDI='es',LOC=IDI==='en'?'en-GB':'es-ES',MONS='EUR USD GBP MXN ARS COP CLP PEN UYU BOB PYG CRC DOP GTQ BRL CAD AUD NZD JPY KRW CNY HKD TWD INR SGD THB PHP IDR MYR CHF SEK NOK DKK PLN CZK HUF RON TRY ILS AED SAR MAD EGP ZAR'.split(' ');
+let MO={c:'EUR',t:1,d:0};try{const x=JSON.parse(localStorage.getItem('vuelos-moneda'));if(MONS.includes(x?.c)&&x.t>0)MO=x}catch{}
+const LOM=()=>IDI==='en'||MO.c==='EUR'?LOC:'es-'+MO.c.slice(0,2); // el símbolo y los puntos, como se escriben en ese país
+const FM={},eur=n=>MO.c==='EUR'?IDI==='en'?'€'+n.toLocaleString(LOC):n.toLocaleString(LOC)+'\u00a0€':(FM[MO.c]||=new Intl.NumberFormat(LOM(),{style:'currency',currency:MO.c,currencyDisplay:'narrowSymbol',maximumFractionDigits:0})).format(Math.round(n*MO.t));
+const cif=n=>{const v=Math.round(n*MO.t);return v<1e4?v.toLocaleString(LOM()):v<1e6?Math.round(v/1e3)+'k':(v/1e6).toFixed(1)+'M'},deA=(a,z)=>MO.t*z>=1e5?cif(a)+' a '+cif(z)+' '+MO.c:MO.c==='EUR'?cif(a)+' a '+eur(z):eur(a)+' a '+eur(z);
+const ponMo=x=>{MO=x;try{localStorage.setItem('vuelos-moneda',JSON.stringify(x))}catch{}};
+async function cambiaMo(c,fuerza){if(c==='EUR')return ponMo({c,t:1,d:0});if(!fuerza&&c===MO.c&&Date.now()-MO.d<864e5)return;const j=await ask('/cambio',{});if(!(j.r?.[c]>0))throw Error('Ahora no se puede cambiar la moneda');ponMo({c,t:j.r[c],d:Date.now()})}
 const dur=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+String(m%60).padStart(2,'0'):'');
 const offCache={};
 const off=(tz,s)=>offCache[tz+s]??=(()=>{const t=D(s);t.setUTCHours(12);const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(t).map(x=>[x.type,+x.value]));return (Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-t)/6e4})();
@@ -318,6 +330,7 @@ const gra=n=>(n<0?'−':'')+Math.abs(n)+'°',corto=(t,m)=>`${gra(t[1])} a ${gra(
 /* ---------- Estado ---------- */
 const KEY='vuelos1';let S;
 const fresh=()=>{let dep=add(today,75);while(D(dep).getUTCDay()!==5)dep=add(dep,1);return {o:'BCN',d:'',dep,ret:add(dep,7),flex:3,direct:false,esc:'',tesc:'',max:0,month:'',dias:'',maleta:'',fin:'',sal:5,hs:17,vue:0,hv:18,hor:[[0,24],[5,29],[0,24],[5,29]],cerO:true,cerD:true,clima:'',seco:false,view:'bub',sort:'p',exact:false,off:[],sitios:'mapa',vis:{},movil:'',mv:{},ma:{},alerts:[]}};
+let NUEVO=false;try{NUEVO=!localStorage.getItem(KEY)}catch{}
 const load=()=>{S=fresh();try{const x=JSON.parse(localStorage.getItem(KEY));if(x)Object.assign(S,x);if(x?.direct&&x.esc==null)S.esc='0'}catch{}S.direct=S.esc==='0';for(const c of S.no||[])S.vis['c:'+c]='e';delete S.no; // antes solo se descartaban ciudades
   const old={CDG:'PAR',LHR:'LON',FCO:'ROM',MXP:'MIL',KEF:'REK',ARN:'STO',TFN:'TCI',NRT:'TYO',ICN:'SEL',PEK:'BJS',JFK:'NYC',YUL:'YMQ',GRU:'SAO',EZE:'BUE',DSS:'DKR'},cv=c=>old[c]||c; // antes se guardaban aeropuertos; ahora, ciudades
   if(S.view!=='list')S.view='bub';S.o=cv(S.o);S.d=cv(S.d);for(const a of S.alerts){a.o=cv(a.o);a.d=cv(a.d);a.h||=[]}
@@ -417,7 +430,7 @@ async function explore(){
   try{const v=await askTodo(q);if(vivas&&!calm.matches)await new Promise(r=>setTimeout(r,Math.max(0,1150-(performance.now()-ini))));if(n!==turnNo)return;raw=asList(q.o,v);await conClima();if(n!==turnNo)return;hecha=[pr,Date.now()];if(q.month)for(const b of raw)b.x=1;keep.set(key,raw)}
   catch(e){if(n!==turnNo)return;const k=keep.get(key);
     if(!k){clearTimeout(slow);raw=list=[];$('res').innerHTML=oops(e,'again');$('again').onclick=explore;return}
-    raw=k.v;stale='Sin conexión: precios guardados el '+new Date(k.t).toLocaleDateString('es-ES',{day:'numeric',month:'short'})}
+    raw=k.v;stale='Sin conexión: precios guardados el '+new Date(k.t).toLocaleDateString(LOC,{day:'numeric',month:'short'})}
   finally{clearTimeout(slow)}
   pickList();results();if(!stale)masDestinos(n)}
 /* Horario: margen de horas de [sale la ida, llega la ida, sale la vuelta, llega la vuelta], en hora local de cada ciudad. El día de las llegadas va de las 5 h a las 5 h del siguiente (29), para que llegar a las 2 de la madrugada cuente como tarde */
@@ -473,7 +486,7 @@ function sinPais(price,name,R,sube=0){const w=name.replace(/-/g,'- ').split(' ')
         const f=Math.min(R*.85/m,R*.6),v=f+1.7*f*q-Math.abs(o-sube)*2;if(!best||v>best.v)best={v,l,f1:f,f2:f*q,y1:(y0+.72)*f,ys:base.map(b=>(y0+b)*f)}}}}
   return best}
 const safe=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const title=(L,sub,lo,hi,sym,names)=>{const a=L[0].f.p,z=L.at(-1).f.p,[m,q,p]=ZB.children;q.innerHTML=`<b>${a===z?eur(a):a.toLocaleString('es-ES')+' a '+eur(z)}</b><span>${sub}</span>`;m.disabled=lo;p.disabled=hi;m.textContent=sym[0];p.textContent=sym[1];m.ariaLabel=names[0];p.ariaLabel=names[1]};
+const title=(L,sub,lo,hi,sym,names)=>{const a=L[0].f.p,z=L.at(-1).f.p,[m,q,p]=ZB.children;q.innerHTML=`<b>${a===z?eur(a):deA(a,z)}</b><span>${sub}</span>`;m.disabled=lo;p.disabled=hi;m.textContent=sym[0];p.textContent=sym[1];m.ariaLabel=names[0];p.ariaLabel=names[1]};
 
 /* ---------- Burbujas: un grupo de precio cada vez, más grandes cuanto menos cuestan ---------- */
 const per=()=>{const n=cupo();return Lv.length<=n*1.2?Lv.length:n},pages=()=>Math.ceil(Lv.length/per());
@@ -666,10 +679,11 @@ const cerca=n=>[Math.max(1,n-2),n+2]; // con fechas fijas, el calendario admite 
 function openFlights(d){normales();if(S.fin){V={d,fin:escapa(S),ret:'x',len:-1,ex:raw.find(b=>b.d===d)?.r};go('vuelos');return}
   const b=S.d?null:list.find(x=>x.d===d),mes=S.month?(S.ret?rango(S.dias):null):0;
   V=S.d&&S.month?{d,m:S.month,rg:mes,dep:'',ret:'',busca:S.ret&&conPrevio(S.month,S.dias)?S.dias:''}:(([dep,ret])=>({d,m:dep.slice(0,7),rg:mes!==0?mes:ret?cerca(gap(dep,ret)):null,dep,ret,ex:b?.r,...(b?.g&&{ga:b.a,gx:{dep,ret,p:b.f.p-(b.f.e||0)}})}))(b?[b.dep,b.ret]:[S.dep,S.ret]);go('vuelos')}
+const MARCA='',conMarca=l=>MARCA?l+(l.includes('?')?'&':'?')+'marker='+MARCA:l; // MARCA: número de afiliado de Travelpayouts (es público)
 const card=(f,long,when,ver)=>`<article class="fl"><div class="row"><h3>${when||cias(f)}</h3><strong>${eur(f.p)}</strong></div>
 ${f.legs.map((l,i)=>`<div class="track" style="width:${l.min?Math.max(18,100*l.min/long):100}%">${'<i style="flex:1"></i>'.repeat(l.esc+1)}</div><div class="row"><span>${f.legs.length>1?(i?'Vuelta ':'Ida '):''}${hm(l.t1)}${l.t2!=null?' a '+hm(l.t2):''}${l.plus?(l.plus>0?' +':' ')+l.plus:''}</span><span>${esc(l.esc,l.w)}${l.min?', '+dur(l.min):''}</span></div><ul class="tra">${tramos(l)}</ul>`).join('')}
 <div class="mut">${via(f)?`<b class="src">${via(f)}</b>`:''}${[f.apart&&'Dos billetes por separado',f.e&&`Incluye unos ${eur(f.e)} de maleta`,f.web&&'En '+f.web,f.v&&'Visto el '+day(f.v)].filter(Boolean).join('. ')}</div>
-<div class="go">${f.links.filter(l=>/^\/[^\/]/.test(l[1])).map(l=>`<a href="https://www.aviasales.com${l[1].replace(/"/g,'%22')}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}${ver?`<a href="#vuelos" data-ver="${f.legs.map(l=>l.day).join()}">Ver estas fechas</a>`:''}</div></article>`;
+<div class="go">${f.links.filter(l=>/^\/[^\/]/.test(l[1])).map(l=>`<a href="https://www.aviasales.com${conMarca(l[1]).replace(/"/g,'%22')}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}${ver?`<a href="#vuelos" data-ver="${f.legs.map(l=>l.day).join()}">Ver estas fechas</a>`:''}</div></article>`;
 /* Google Flights: precios de ahora para unas fechas exactas. Solo al pulsar, porque las búsquedas gratuitas son limitadas */
 const METRO=Object.fromEntries(Object.entries(AEROPUERTOS).sort((a,b)=>a[1].length-b[1].length).flatMap(([c,l])=>l.split(',').map(a=>[a,c]))); // si dos ciudades comparten aeropuerto, es de la que más tiene: ICN es Seúl, no Incheon
 const aer=(c,L)=>[...new Set([c,...L].flatMap(x=>(AEROPUERTOS[x]||x).split(',')))].slice(0,6).join();
@@ -778,7 +792,7 @@ function calendario(on){const vt=eliV(),el=$('calg'),an=el.clientWidth||390,m=vt
   if($('iv'))$('iv').innerHTML=[['i','Ida',V.dep],['v','Vuelta',V.ret]].map(([x,t,f])=>`<button data-iv="${x}" aria-pressed="${vt===(x==='v')}">${t}<b>${f?diaS(f):'Elige el día'}</b></button>`).join('');
   CAL.F=[];CAL.N=[];let h='';for(let i=1;i<=n1;i++){const c=i0+i-1,x=cw*(c%7+.5),y=Math.floor(c/7)*AL+(AL-14)/2,id=m+'-'+String(i).padStart(2,'0'),f=on?.[id],me=id===sel,pas=id<today,sale=vt&&id===V.dep,antes=vt&&id<V.dep;
     if(vt&&V.ret&&id>=V.dep&&id<=V.ret)CAL.F.push([x-(sale?0:cw/2),y-13,cw*(sale||id===V.ret?.5:1),26]);
-    if(sale)CAL.N.push({id,x,y,me:false,hx:-.34,hy:-.42,r:rm,r0:rm,s:1,w:0,e:9,g:0,gx:1,wb:0,mini:1,mx:.62,c:'#FFC928',k:'#1B1B1F',solo:['Ida'],b:{d:id}});else if(!pas&&!antes){const v=nuevo?null:viejas.get(id);if(f){const q=hi>lo?(hi-f.p)/(hi-lo):1,r=vt&&me?rm:(AL>64?22:19)+(rm-(AL>64?22:19))*q;CAL.N.push({id,x,y,r,r0:r,s:v?1:0,w:v?0:(nuevo?.15:0)+i*.012,e:v?9:0,g:0,gx:1,wb:0,me,mini:1,mx:.62,c:vt&&me?'#FFC928':f.p<=lo*1.12?'#00A651':f.p>=med*1.35?'#D9263C':'#0072BC',k:vt&&me?'#1B1B1F':'#fff',solo:[f.p.toLocaleString('es-ES')],b:{d:id}})}else CAL.N.push({id,x,y,me,vacio:1})}
+    if(sale)CAL.N.push({id,x,y,me:false,hx:-.34,hy:-.42,r:rm,r0:rm,s:1,w:0,e:9,g:0,gx:1,wb:0,mini:1,mx:.62,c:'#FFC928',k:'#1B1B1F',solo:['Ida'],b:{d:id}});else if(!pas&&!antes){const v=nuevo?null:viejas.get(id);if(f){const q=hi>lo?(hi-f.p)/(hi-lo):1,r=vt&&me?rm:(AL>64?22:19)+(rm-(AL>64?22:19))*q;CAL.N.push({id,x,y,r,r0:r,s:v?1:0,w:v?0:(nuevo?.15:0)+i*.012,e:v?9:0,g:0,gx:1,wb:0,me,mini:1,mx:.62,c:vt&&me?'#FFC928':f.p<=lo*1.12?'#00A651':f.p>=med*1.35?'#D9263C':'#0072BC',k:vt&&me?'#1B1B1F':'#fff',solo:[cif(f.p)],b:{d:id}})}else CAL.N.push({id,x,y,me,vacio:1})}
     h+=`<button data-dia="${id}" style="grid-column:${c%7+1}" aria-pressed="${me}"${pas?' disabled':''} aria-label="${sale?'Ida, ':antes?'Cambiar la ida al ':vt?'Volver el ':''}${day(id)}${sale||antes?'':', '+(f?eur(f.p):'sin precio visto')}">${i}</button>`}
   el.lastElementChild.innerHTML=h;CAL.k=k;CAL.on=on;$('calx').hidden=!on||!CAL.N.some(n=>n.vacio);if(!CAL.raf){CAL.t=performance.now();pintaCal()}}
 async function vuelos(){
@@ -786,7 +800,7 @@ async function vuelos(){
   if(!V.m){V.m=(V.dep||V.mes||S.dep).slice(0,7);V.rg=V.mes?V.ret?rango(V.dias):null:V.ret?cerca(gap(V.dep,V.ret)):null;if(V.mes)V.dep=V.ret=''} // venía de una versión anterior
   const o=S.o,d=V.d,n=++routeNo,el=$('v-vuelos'),me=()=>n===routeNo&&!el.hidden,mal=S.maleta?', con maleta':'';
   const kc=[o,d,V.rg,cO(),cD(d)].join();if($('cal')?.dataset.d!==kc){CAL.N=[];CAL.k='';el.innerHTML=`<div class="top" style="padding-top:4px"><button class="link" id="back">${V.de?'Volver a las escapadas':'Volver a los destinos'}</button><h1>${C(d)}${conP(d)}</h1><p>Desde ${nombres([o,...cO().filter(x=>x!==d)],'o')}${cD(d).length?', también a '+nombres(cD(d),'o'):''}. ${V.rg?(V.rg[0]===V.rg[1]?V.rg[0]:V.rg.join(' a '))+' días en destino':'Solo ida'}</p><p id="tmp" hidden></p></div>
-<section id="cal" data-d="${kc}"><div class="zoom"><button data-mm="-1" aria-label="Mes anterior">‹</button><div><b id="calm"></b><span>Euros por persona, ${V.rg?'ida y vuelta':'solo ida'}${mal}</span></div><button data-mm="1" aria-label="Mes siguiente">›</button></div>
+<section id="cal" data-d="${kc}"><div class="zoom"><button data-mm="-1" aria-label="Mes anterior">‹</button><div><b id="calm"></b><span>${MO.c==='EUR'?'Euros':MO.c} por persona, ${V.rg?'ida y vuelta':'solo ida'}${mal}</span></div><button data-mm="1" aria-label="Mes siguiente">›</button></div>
 ${V.rg?'<div class="iv" id="iv"></div>':''}<div class="sem" aria-hidden="true">${[...'LMXJVSD'].map(x=>`<span>${x}</span>`).join('')}</div><div id="calg"><canvas aria-hidden="true"></canvas><div class="dias7"></div></div></section>
 <p class="mut" id="calx" style="padding:6px 16px 10px;font-size:13px" hidden>Círculo vacío: ese día no hay precio. Tócalo para mirarlo.</p><button class="btn" id="calt" style="margin:0 12px 12px;min-height:44px;font-size:15px;border-radius:23px" hidden>Rellenar los días vacíos</button>
 <div class="foot carta" id="pie"></div><div id="det"></div>`}
@@ -843,7 +857,7 @@ function chart(h,lim){const s=h.map(x=>x[1]),n=s.length,mn=Math.min(...s,lim),mx
 /* Avisos al móvil: el servidor (worker/avisos.js) mira los precios cada mañana y manda la notificación aunque la app esté cerrada */
 const AV={ok:'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window,sub:null,va:false,msg:''},enCasa=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 const aServ=async x=>{const r=await fetch(API+'/movil',{method:'POST',body:JSON.stringify({id:S.movil,...(CU.s&&{sesion:CU.s}),...x}),signal:AbortSignal.timeout?.(20000)}),j=await r.json();if(!r.ok||j.error)throw Error(j.error||'El servidor de avisos no responde');return j};
-const paraServ=a=>({id:a.id,o:a.o,d:a.d,dep:a.dep,ret:a.ret,month:a.month,dias:a.dias,fin:a.fin,hor:a.hor,flex:a.flex,limit:a.limit,step:a.step,on:a.on,h:a.h.slice(-30),t:a.d?C(a.d):'A donde sea',s:'Desde '+C(a.o)+', '+cuando(a.fin||a)});
+const paraServ=a=>({id:a.id,o:a.o,d:a.d,dep:a.dep,ret:a.ret,month:a.month,dias:a.dias,fin:a.fin,hor:a.hor,flex:a.flex,limit:a.limit,step:a.step,on:a.on,h:a.h.slice(-30),t:a.d?C(a.d):'A donde sea',s:'Desde '+C(a.o)+', '+cuando(a.fin||a),mo:MO.c,l:IDI});
 async function sincro(x){if(!S.movil||!AV.sub)return null;const h=huella(),j=await aServ({sub:AV.sub.toJSON(),avisos:S.alerts.map(paraServ),...x});hS=h;
   for(const a of S.alerts)a.h=Object.entries({...Object.fromEntries(j.precios?.[a.id]||[]),...Object.fromEntries(a.h)}).sort((x,y)=>x[0]<y[0]?-1:1).slice(-90);guarda();return j}
 const apunta=async()=>{const reg=await Promise.race([navigator.serviceWorker.ready,new Promise((_,no)=>setTimeout(()=>no(Error('No se ha podido preparar la app. Ciérrala del todo y vuelve a abrirla')),8000))]),ya=await reg.pushManager.getSubscription();if(ya)return ya;
@@ -880,7 +894,7 @@ function cue(){const e=$('cue');if($('v-cuenta').hidden)return;const m=CU.msg?`<
   e.innerHTML=CU.s?`<h2>${safe(CU.correo||'Has entrado con Google')}</h2><p>Tus avisos y tus sitios son los mismos en todos los dispositivos donde entres con esta cuenta.</p>${m||`<p class="mut">${CU.t?'Al día a las '+new Date(CU.t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}):'Poniendo todo al día…'}</p>`}<div class="dos" style="margin:0"><button class="btn" data-cu="s">Salir</button><button class="btn" data-cu="b">Borrar la cuenta</button></div>`
     :`<h2>Entra con Google</h2><p>Así tendrás los mismos avisos y sitios en el iPhone, el iPad y el ordenador. Lo que ya tienes aquí se suma, no se pierde.</p>${m}${CU.id===''?'<p class="mut">Todavía no está activado.</p>':'<button class="btn gog" data-cu="e"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.500 0 6.700 1.200 9.200 3.600l6.900-6.900C35.900 2.400 30.500 0 24 0 14.600 0 6.500 5.400 2.600 13.200l8 6.200C12.400 13.700 17.700 9.500 24 9.500z"/><path fill="#4285F4" d="M47 24.600c0-1.600-.2-3.100-.4-4.600H24v9h12.900c-.6 3-2.200 5.500-4.800 7.200l7.700 6C44.400 38 47 31.800 47 24.600z"/><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.800 24c0-1.600.3-3.100.8-4.600l-8-6.200A24 24 0 0 0 0 24c0 3.900.9 7.500 2.600 10.800l7.900-6.200z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.400-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>Entrar con Google</button>'}<p class="mut">Mientras no entres, todo se guarda solo en este dispositivo. De Google no se guarda ni tu nombre ni tu correo en el servidor.</p>`;
   if(!CU.s&&CU.id===null)ask('/clave',{}).then(j=>{CU.id=j.google||'';cue()}).catch(()=>{})}
-const VUELTA=location.origin+location.pathname.replace(/index\.html$/,'');
+const VUELTA=location.origin+location.pathname.replace(/(index|en)\.html$/,'');
 $('cue').onclick=async e=>{const q=e.target.closest('[data-cu]')?.dataset.cu;if(!q)return;
   if(q==='e'){try{CU.id||=(await ask('/clave',{})).google||''}catch{CU.id=null;CU.msg='No se ha podido conectar.';return cue()}if(!CU.id)return cue();
     const n=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('vuelos-nonce',JSON.stringify({n,t:Date.now()}))}catch{}
@@ -979,7 +993,7 @@ function avisos(quiet){
     return {id:a.id,d:a.d,nombre:`${C(a.o)} a ${nom}, ${p?eur(p):'sin precio aún'}`,pr:p?eur(p):'–',nom,r:Math.max(.55,Math.min(1.25,.82+(p?(m-p)/m*1.6:0)+(p&&p<=a.limit?.12:0))),c:c==='#000000'?'#2F2F35':c,k:z==='oc'?'#fff':i}}),openA,Math.min(W700()?460:400,L.length<3?200:170+L.length*32));
   const a=ab,n=a?.h.length,p=a?.h.at(-1)?.[1],df=n>1?p-a.h[n-2][1]:0;
   $('avd').innerHTML=(a?`<div class="al open" data-id="${a.id}"><div class="carta"><h2>${C(a.o)} a ${a.d?C(a.d):'cualquier destino'}${p?', '+eur(p):''}</h2><p class="mut">${a.d&&pais(a.d)?pais(a.d)+'. ':''}${cuando(a.fin||a)}${a.hor?', con horario':''}${a.flex?', ± '+a.flex+' días':''}</p><p class="${p&&p<=a.limit||df<0?'down':df>0?'up':'mut'}" style="font-size:14px">${p&&p<=a.limit?'Bajo tu límite':df<0?'Ha bajado '+eur(-df):df>0?'Ha subido '+eur(df):p?'Sin cambios':'Sin precio aún'}</p>
-${n>1?chart(a.h,a.limit):'<p class="mut">La gráfica aparecerá cuando haya precios de varios días.</p>'}<div class="opts"><h3>Avisarme cuando</h3><label for="l-${a.id}">Baje de este precio<span style="display:flex;gap:10px;align-items:center"><input type="number" inputmode="numeric" min="1" data-lim value="${a.limit}" id="l-${a.id}"><input type="checkbox" data-k="limit" aria-label="Avisar al bajar del límite" ${a.on.limit?'checked':''}></span></label><label>Baje más de ${a.step} € en un día<input type="checkbox" data-k="down" ${a.on.down?'checked':''}></label><label>Suba más de ${a.step} € en un día<input type="checkbox" data-k="up" ${a.on.up?'checked':''}></label><button class="link" data-del>Eliminar aviso</button></div></div></div>`
+${n>1?chart(a.h,a.limit):'<p class="mut">La gráfica aparecerá cuando haya precios de varios días.</p>'}<div class="opts"><h3>Avisarme cuando</h3><label for="l-${a.id}">Baje de este precio<span style="display:flex;gap:10px;align-items:center"><input type="number" inputmode="numeric" min="1" data-lim value="${Math.round(a.limit*MO.t)}" id="l-${a.id}"><input type="checkbox" data-k="limit" aria-label="Avisar al bajar del límite" ${a.on.limit?'checked':''}></span></label><label>Baje más de ${eur(a.step)} en un día<input type="checkbox" data-k="down" ${a.on.down?'checked':''}></label><label>Suba más de ${eur(a.step)} en un día<input type="checkbox" data-k="up" ${a.on.up?'checked':''}></label><button class="link" data-del>Eliminar aviso</button></div></div></div>`
   :`<div class="empty"><h2>No tienes avisos</h2><p>Crea uno con tu última búsqueda o desde los vuelos de un destino.</p></div>`)+
   `<div class="pad"><button class="btn w" id="newa">Seguir ${C(S.o)} a ${S.d?C(S.d):'cualquier destino'}, ${cuando(S)}</button></div>`;
   $('newa').onclick=()=>{const b=raw.filter(x=>x.x&&(!S.d||x.d===S.d)).map(x=>x.f.p);S.fin?mkAlert(S.d,today,'x',b.length?Math.min(...b):0,'',escapa(S)):S.month?mkAlert(S.d,S.month+'-01',S.ret,b.length?Math.min(...b):0,S.month):mkAlert(S.d,S.dep,S.ret,b.length?Math.min(...b):0);avisos();scrollTo(0,0)};
@@ -989,7 +1003,7 @@ $('v-avisos').addEventListener('click',e=>{const el=e.target.closest('[data-id]'
   if(e.target.closest('[data-del]')){S.alerts=S.alerts.filter(a=>a.id!==id);save();avisos()}});
 $('v-avisos').addEventListener('change',e=>{const el=e.target.closest('[data-id]');if(!el)return;const a=S.alerts.find(x=>x.id===el.dataset.id);
   if(e.target.dataset.k)a.on[e.target.dataset.k]=e.target.checked;
-  if('lim' in e.target.dataset){a.limit=Math.max(1,Math.round(+e.target.value)||a.limit);save();avisos();return}save()});
+  if('lim' in e.target.dataset){a.limit=Math.max(1,Math.round(+e.target.value/MO.t)||a.limit);save();avisos();return}save()});
 $('wipe').onclick=()=>{const vis=S.vis;S.alerts=[];guarda();const mv=S.mv,ma=S.ma;if(S.movil)desactiva();try{localStorage.removeItem(KEY);localStorage.removeItem('vuelos-ult');localStorage.removeItem('vuelos-vivo');VIVO={}}catch{}load();S.vis=vis;S.mv=mv;S.ma=ma;base();save();sel='';quieto();$('incl').checked=false;$('wiped').textContent='Borrado.'};
 
 /* ---------- Elegir ciudad y fechas ---------- */
@@ -1060,7 +1074,12 @@ async function check(hand){
     if(!hand&&ss.get('tried')===v)return 'ok';
     if(!hand&&busy()){setTimeout(check,30000);return 'ok'}
     update(v);return 'new'}catch{return 'off'}}
-$('ver').textContent=num(VER);
+$('ver').textContent=num(VER);$('afi').hidden=!MARCA;
+for(const b of $('idi').children)b.setAttribute('aria-pressed',b.dataset.i===IDI);
+$('idi').onclick=e=>{const i=e.target.closest('[data-i]')?.dataset.i;if(!i||i===IDI)return;try{localStorage.setItem('vuelos-idioma',i)}catch{}location.href=(i==='en'?'en.html':'./')+'#cuenta'};
+const pintaMon=()=>{const n=new Intl.DisplayNames(IDI,{type:'currency'});$('mon').innerHTML=MONS.map(c=>`<option value="${c}"${c===MO.c?' selected':''}>${c}, ${n.of(c)}</option>`).join('');$('mont').textContent=MO.c==='EUR'?'':'Conversión orientativa desde euros. Al comprar, vale el precio de la web.'};pintaMon();
+$('mon').onchange=async e=>{const c=e.target.value;$('mont').textContent='Cambiando la moneda…';try{await cambiaMo(c,1);pintaMon();CAL.k='';drawn='';if(S.movil)sincro().catch(()=>{})}catch{pintaMon();$('mont').textContent='Ahora no se puede cambiar la moneda. Prueba en un rato.'}};
+if(MO.c!=='EUR')cambiaMo(MO.c).catch(()=>{});
 $('chk').onclick=async()=>{$('chkt').textContent='Comprobando…';const r=await check(true);$('chkt').textContent=r==='ok'?'Ya tienes la última versión.':r==='off'?'No se ha podido comprobar. Revisa la conexión y vuelve a probar.':''};
 if(new URLSearchParams(location.search).has('v'))history.replaceState(null,'',location.pathname+location.hash);
 {const from=ss.get('done');if(from){ss.del('done');if(num(VER)!==from){const el=updScreen('Ya tienes la '+num(VER),1);el.querySelector('b').textContent='Listo';el.querySelector('.p i').style.width='100%';setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),600)},1200)}}
@@ -1086,7 +1105,13 @@ addEventListener('resize',()=>{const a=innerWidth!==w0,b=Math.abs(innerHeight-h0
 ANCHA.addEventListener('change',()=>{acomoda();cinta();recoloca()});acomoda();
 addEventListener('keydown',e=>{if(/^Arrow(Left|Right)$/.test(e.key)&&!$('v-explorar').hidden&&S.view==='bub'&&Lv.length&&!document.querySelector('dialog[open]')&&!/INPUT|SELECT/.test(e.target.tagName))flip(e.key==='ArrowRight'?1:-1)});
 {const q=new URLSearchParams(location.search).get('aviso');if(q!==null){openA=q;history.replaceState(null,'',location.pathname+'#avisos')}} // se ha abierto desde una notificación
-go((V?['vuelos','avisos','paises','cuenta']:['avisos','paises','cuenta']).includes(location.hash.slice(1))?location.hash.slice(1):'explorar');
+/* La primera vez se empieza en la ciudad con aeropuerto más cercana y con la moneda del país. Lo dice Cloudflare por la conexión, sin pedir la ubicación del móvil */
+const MONP=Object.fromEntries('USD:US PR EC SV PA,GBP:GB,MXN:MX,ARS:AR,COP:CO,CLP:CL,PEN:PE,UYU:UY,BOB:BO,PYG:PY,CRC:CR,DOP:DO,GTQ:GT,BRL:BR,CAD:CA,AUD:AU,NZD:NZ,JPY:JP,KRW:KR,CNY:CN,HKD:HK,TWD:TW,INR:IN,SGD:SG,THB:TH,PHP:PH,IDR:ID,MYR:MY,CHF:CH LI,SEK:SE,NOK:NO,DKK:DK,PLN:PL,CZK:CZ,HUF:HU,RON:RO,TRY:TR,ILS:IL,AED:AE,SAR:SA,MAD:MA,EGP:EG,ZAR:ZA'.split(',').flatMap(x=>x.slice(4).split(' ').map(p=>[p,x.slice(0,3)])));
+const ciudadDe=(la,lo)=>{const p=[la,lo];LL['*']=p;const L=Object.keys(LL).filter(c=>c!=='*').map(c=>[c,km('*',c)]);delete LL['*'];return (L.find(x=>x[1]<100)||L.find(x=>x[1]<250)||L.sort((a,b)=>a[1]-b[1])[0])[0]};
+(async()=>{if(NUEVO){const j=await Promise.race([ask('/donde',{}).catch(()=>null),new Promise(r=>setTimeout(r,2500))]);
+  if(j?.cc){if(Number.isFinite(j.lat)&&Number.isFinite(j.lon)&&!(j.lat===0&&j.lon===0)){S.o=ciudadDe(j.lat,j.lon);save()}const c=MONP[j.cc];if(c&&MO.c==='EUR')await Promise.race([cambiaMo(c).then(pintaMon).catch(()=>{}),new Promise(r=>setTimeout(r,2000))])}}
+if(NUEVO&&document.querySelector('nav [aria-current]')){if(!$('v-explorar').hidden)explore();return} // si ya ha tocado algo mientras tanto, no se le cambia de pantalla
+go((V?['vuelos','avisos','paises','cuenta']:['avisos','paises','cuenta']).includes(location.hash.slice(1))?location.hash.slice(1):'explorar')})();
 }
 </script>
 </body>

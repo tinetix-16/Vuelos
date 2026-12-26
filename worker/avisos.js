@@ -49,7 +49,7 @@ function avisoOk(a) {
   const f = a.fin, hor = Array.isArray(a.hor) && a.hor.length === 4 && a.hor.every(x => Array.isArray(x) && x.length === 2 && x.every(n => entero(n, 0, 29))) ? a.hor : null;
   if (f ? !(entero(f.sal, 0, 6) && entero(f.vue, 0, 6) && entero(f.hs, 0, 23) && entero(f.hv, 0, 23)) : a.month ? !/^\d{4}-(0[1-9]|1[0-2])$/.test(a.month) : !fecha(a.dep) || (a.ret && !fecha(a.ret))) return null;
   return { id: a.id, o: a.o, d: a.d || '', dep: f ? '' : txt(a.dep, 10), ret: txt(a.ret, 10), month: f ? '' : a.month || '', dias: /^\d{1,2}-\d{1,2}$/.test(a.dias || '') ? a.dias : '', fin: f ? { sal: f.sal, hs: f.hs, vue: f.vue, hv: f.hv } : null, hor, flex: entero(a.flex, 0, 7) ? a.flex : 0,
-    limit: Math.min(1e5, Math.max(1, Math.round(+a.limit) || 1)), step: Math.min(1e4, Math.max(1, Math.round(+a.step) || 20)), on: { limit: !!a.on?.limit, down: !!a.on?.down, up: !!a.on?.up }, t: txt(a.t, 60), s: txt(a.s, 90), h: hist(a.h) };
+    limit: Math.min(1e5, Math.max(1, Math.round(+a.limit) || 1)), step: Math.min(1e4, Math.max(1, Math.round(+a.step) || 20)), on: { limit: !!a.on?.limit, down: !!a.on?.down, up: !!a.on?.up }, t: txt(a.t, 60), s: txt(a.s, 90), mo: /^[A-Z]{3}$/.test(a.mo || '') ? a.mo : 'EUR', l: a.l === 'en' ? 'en' : 'es', h: hist(a.h) };
 }
 const une = (a, b) => Object.entries({ ...Object.fromEntries(a), ...Object.fromEntries(b) }).sort((x, y) => x[0] < y[0] ? -1 : 1).slice(-60); // b manda si coinciden los días
 
@@ -106,17 +106,18 @@ async function precio(a, pag, env, K) {
   const R = await ruta({ ...base, ida: a.dep, vuelta: a.ret }, env), I = R.ida.filter(f => dia(f) === a.dep);
   return a.ret ? mejor([...pares(I, R.vuelta.filter(f => dia(f) === a.ret), () => true), ...solo(R.juntos, x => dia(x) === a.dep && x.ret.slice(0, 10) === a.ret)]) : mejor(solo(I, () => true));
 }
-const MES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), eur = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.') + ' €';
+const MES = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '), MESEN = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 // ¿Hay algo que contar? Por debajo del límite se avisa una vez, y otra si sigue bajando un 5 % más
-export function novedad(a, p, hoy, ayer) {
-  const ant = a.h.filter(x => x[0] < hoy).pop(), dif = ant ? p - ant[1] : 0, desde = ant ? ant[0] === ayer ? 'desde ayer' : `desde el ${+ant[0].slice(8)} ${MES[+ant[0].slice(5, 7) - 1]}` : '', bajo = p <= a.limit, l = [];
+export function novedad(a, p, hoy, ayer, tasas = {}) {
+  const en = a.l === 'en', t = a.mo && a.mo !== 'EUR' && tasas[a.mo], num = n => String(Math.round(t ? n * t : n)).replace(/\B(?=(\d{3})+$)/g, en ? ',' : '.'), eur = n => t ? num(n) + ' ' + a.mo : en ? '€' + num(n) : num(n) + ' €';
+  const ant = a.h.filter(x => x[0] < hoy).pop(), dif = ant ? p - ant[1] : 0, desde = ant ? ant[0] === ayer ? en ? 'since yesterday' : 'desde ayer' : `${en ? 'since' : 'desde el'} ${+ant[0].slice(8)} ${(en ? MESEN : MES)[+ant[0].slice(5, 7) - 1]}` : '', bajo = p <= a.limit, l = [];
   const limite = a.on.limit && bajo && !(a.ul && p > a.ul * .95);
-  if (limite || (a.on.down && -dif > a.step) || (a.on.up && dif > a.step)) { if (dif) l.push(`Ha ${dif < 0 ? 'bajado' : 'subido'} ${eur(Math.abs(dif))} ${desde}`); if (bajo && a.on.limit) l.push(`Está por debajo de tu límite de ${eur(a.limit)}`); }
+  if (limite || (a.on.down && -dif > a.step) || (a.on.up && dif > a.step)) { if (dif) l.push(en ? `${dif < 0 ? 'Down' : 'Up'} ${eur(Math.abs(dif))} ${desde}` : `Ha ${dif < 0 ? 'bajado' : 'subido'} ${eur(Math.abs(dif))} ${desde}`); if (bajo && a.on.limit) l.push(en ? `It's below your limit of ${eur(a.limit)}` : `Está por debajo de tu límite de ${eur(a.limit)}`); }
   a.ul = !bajo ? null : limite ? p : a.ul || null;
   return l.length ? { t: `${a.t || a.d}, ${eur(p)}`, b: l.join('. ') + '.' + (a.s ? ' ' + a.s + '.' : ''), id: a.id } : null;
 }
 export async function ronda(env, K) {
-  const hoy = K.hoy(), ayer = K.mas(hoy, -1), { results } = await env.DB.prepare('SELECT id, sub, avisos FROM moviles ORDER BY id').all(), MK = Object.fromEntries((await env.DB.prepare('SELECT DISTINCT o, mk FROM origenes').all()).results.map(x => [x.o, x.mk])); let quedan = 45;
+  const hoy = K.hoy(), ayer = K.mas(hoy, -1), { results } = await env.DB.prepare('SELECT id, sub, avisos FROM moviles ORDER BY id').all(), MK = Object.fromEntries((await env.DB.prepare('SELECT DISTINCT o, mk FROM origenes').all()).results.map(x => [x.o, x.mk])); const TASAS = JSON.parse((await env.DB.prepare("SELECT v FROM ajustes WHERE k = 'cambio'").first())?.v || '{}').r || {}; let quedan = 44;
   const vale = a => a.fin || (a.month ? a.month >= K.mes(hoy) : a.dep >= hoy);
   for (const m of results) {
     const avisos = JSON.parse(m.avisos), hechos = {}; let sub = JSON.parse(m.sub), fuera = false;
@@ -126,7 +127,7 @@ export async function ronda(env, K) {
       try { const p = await precio(a, q.pag, { ...env, mk: MK[a.o] }, K); if (p && !(q.p && q.p <= p)) q.p = p; } catch { if (++q.mal < 3) { q.pag--; continue; } } // si Aviasales falla, se repite en la ronda siguiente, hasta tres veces
       if (q.pag < partes(a)) continue;
       a.dia = hoy; a.q = null; if (!q.p) continue;
-      const msg = novedad(a, q.p, hoy, ayer); a.h = une(a.h, [[hoy, q.p]]);
+      const msg = novedad(a, q.p, hoy, ayer, TASAS); a.h = une(a.h, [[hoy, q.p]]);
       if (msg) { quedan--; const r = await manda(env, sub, msg).catch(() => false); if (r === null) { fuera = true; break; } }
     }
     if (fuera) await env.DB.prepare('DELETE FROM moviles WHERE id = ?').bind(m.id).run();
