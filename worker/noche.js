@@ -92,3 +92,8 @@ export async function sumado(env, oa, da, n) {
   const { results } = await env.DB.prepare("SELECT i.dep, min(i.p + b.p) p, min(i.t, b.t) t FROM vistos i JOIN vistos b ON b.o = ?2 AND b.dep = date(i.dep, '+' || ?3 || ' days') AND b.d = ?1 AND b.ret = '' AND b.g = 1 WHERE i.o = ?1 AND i.dep >= ?4 AND i.d = ?2 AND i.ret = '' AND i.g = 1 GROUP BY i.dep").bind(oa, da, n, hoy()).all();
   return results.length > 90 ? { dias: Object.fromEntries(results.map(x => [x.dep, x.p])), t: results[0].t } : null;
 }
+// Con la ida elegida, lo guardado para cada día de vuelta. ds: la ciudad y sus aeropuertos
+export async function vueltas(env, o, ds, ida) {
+  const q = ds.map((_, i) => '?' + (i + 3)).join(), { results } = await env.DB.prepare(`SELECT ret, n, g, min(p) p FROM (SELECT ret, n, g, p FROM vistos WHERE o = ?1 AND dep = ?2 AND ret > ?2 AND d IN (${q}) UNION ALL SELECT b.dep, max(i.n, b.n), i.g, i.p + b.p FROM vistos i JOIN vistos b ON b.o = i.d AND b.dep > i.dep AND b.d = ?1 AND b.ret = '' AND b.g = i.g WHERE i.o = ?1 AND i.dep = ?2 AND i.ret = '' AND i.d IN (${q})) GROUP BY ret, n`).bind(o, ida, ...ds).all();
+  return { vueltas: results };
+}

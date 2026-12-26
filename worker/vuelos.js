@@ -344,7 +344,7 @@ export default {
     if (req.method === 'POST' && ['/entrar', '/cuenta', '/salir'].includes(u.pathname) && origen) return cuenta(req, env, u.pathname, avisos.reparte).then(r => out(...r), e => out({ error: e?.propio || 'No se ha podido guardar la cuenta' }, 500));
     if (req.method !== 'GET') return out({ error: 'Solo lectura' }, 405);
     if (req.method === 'GET' && u.pathname === '/clave') return out({ ...await avisos.clave(env), google: await cliente(env) });
-    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas', '/ciudades', '/clima', '/calendario', '/mundo', '/cupo', '/viajes'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
+    if (!['/', '/explorar', '/ruta', '/google', '/skyscanner', '/normal', '/escapadas', '/ciudades', '/clima', '/calendario', '/mundo', '/cupo', '/viajes', '/vueltas'].includes(u.pathname)) return out({ error: 'No existe' }, 404);
     if (!env.TRAVELPAYOUTS_TOKEN) return out({ error: 'Falta guardar la clave TRAVELPAYOUTS_TOKEN en Cloudflare' }, 500);
     try {
       if (u.pathname === '/') { // comprobación: abre esta dirección en el navegador
@@ -360,6 +360,7 @@ export default {
         const e = { o: g('o'), d: g('d'), sal: num('sal', 6), hs: num('hs', 23), vue: num('vue', 6), hv: num('hv', 23), pag: num('pag', 4) || 1, directo: g('directo') === '1', h: leerH(g('h')) };
         return iata(e.o) && (!e.d || iata(e.d)) && [e.sal, e.hs, e.vue, e.hv].every(x => x !== null) ? out(await (g('cerca') === '1' && !e.d ? vecinoFin : escapadas)(e, env)) : out({ error: 'Los días de la escapada no son válidos' }, 400);
       }
+      if (u.pathname === '/vueltas') { const ds = g('da').split(','); return iata(g('o')) && fecha(g('ida')) && ds.length < 8 && ds.every(iata) ? out(await noche.vueltas(env, g('o'), ds, g('ida'))) : out({ error: 'Falta el destino o la fecha' }, 400); }
       if (u.pathname === '/viajes') { const v = { o: g('o'), desde: g('desde'), hasta: g('hasta'), min: num('min', 40), max: num('max', 40) }; return iata(v.o) && fecha(v.desde) && fecha(v.hasta) && v.min !== null && v.max >= v.min ? out(await guardado(env, ['viajes', v.o, v.desde, v.hasta, v.min, v.max].join('|'), false, .125, () => noche.viajes(env, v))) : out({ error: 'Las fechas no son válidas' }, 400); }
       const q = leer(u);
       if (q.error) return out(q, 400);
